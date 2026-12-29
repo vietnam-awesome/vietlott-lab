@@ -1,6 +1,6 @@
 import {routeFor} from '../src/routes.js';
 import {checkDiscovery} from './discovery.mjs';
-import {checkUpdates, checkScheduledDraw, checkRescheduledDraw} from './updates.mjs';
+import {checkMirror, checkUpdates, checkScheduledDraw, checkRescheduledDraw} from './updates.mjs';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {serve} from '../scripts/serve.js';
@@ -13,6 +13,7 @@ try {
     process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {channel: 'chrome'},
   );
   await checkDiscovery(browser, 'http://127.0.0.1:' + server.address().port);
+  await checkMirror(browser, 'http://127.0.0.1:' + server.address().port);
   await checkUpdates(browser, 'http://127.0.0.1:' + server.address().port);
   await checkScheduledDraw(browser, 'http://127.0.0.1:' + server.address().port);
   await checkRescheduledDraw(browser, 'http://127.0.0.1:' + server.address().port);
@@ -22,6 +23,7 @@ try {
   page.on('request', (req) => {
     if (req.url().includes('/data/insights-')) requests.push(req.url());
   });
+  await page.route('https://raw.githubusercontent.com/**', route => route.abort());
   await page.route('https://media.vietlott.vn/**', (route) => route.abort());
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('response', (res) => {

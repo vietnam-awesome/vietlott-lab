@@ -1,0 +1,40 @@
+name: Fast draw snapshots
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fast-feed.yml', 'scripts/fast-feed.mjs']
+permissions:
+  contents: write
+concurrency:
+  group: fast-draw-snapshots
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Update only confirmed Keno and Bingo18 draws
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads origin fast-data; then
+            git fetch --depth=1 origin refs/heads/fast-data
+            git worktree add --detach fast-data FETCH_HEAD
+          else
+            git worktree add --orphan -b fast-data fast-data
+          fi
+          node scripts/fast-feed.mjs
+          cd fast-data
+          for file in bingo18.json keno.json; do
+            if [ -f "$file" ]; then git add "$file"; fi
+          done
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh completed fast draws'
+          git push origin HEAD:refs/heads/fast-data

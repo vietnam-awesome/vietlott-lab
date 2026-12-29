@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Clock3, RefreshCw, Pause, Play} from 'lucide-react';
-import {readLive, mergeRecent, delayUntilCheck, pendingDraw, retryDelay, resultURL} from './live.js';
+import {fetchLatest, mergeRecent, delayUntilCheck, pendingDraw, retryDelay} from './live.js';
 
 const verified = new Map();
 // Survive pause/resume and switching away from a product while it is due.
@@ -35,23 +35,14 @@ export function useUpdates(game, data, auto, setAuto) {
       clearTimeout(timer);
       const controller = new AbortController();
       request = controller;
-      const timeout = setTimeout(() => controller.abort(), 10000);
+      const timeout = setTimeout(() => controller.abort(), 17000);
       const previous = verified.get(game);
       let pending = pendingDraw(pendingByGame.get(game), previous, null);
       let delay;
       setState((s) => ({...s, loading: true, retryAt: undefined}));
       try {
-        const response = await fetch(resultURL(game), {
-          signal: controller.signal,
-          cache: 'no-store',
-          credentials: 'omit',
-          referrerPolicy: 'no-referrer',
-          redirect: 'error',
-        });
-        if (!response.ok) throw Error('Feed unavailable');
-        const raw = await response.json();
+        const result = await fetchLatest(game, controller.signal, previous, archive.current.recent);
         if (controller.signal.aborted) throw Error('Cancelled');
-        const result = readLive(game, raw);
         let advanced = false;
         if (!result.drawing) {
           // Verify overlap with the archive and with prior browser checks.
@@ -72,6 +63,7 @@ export function useUpdates(game, data, auto, setAuto) {
         waitingSince = drawing ? (pending?.since ?? waitingSince ?? now) : undefined;
         failures = 0;
         delay = delayUntilCheck(game, {drawing, next: confirmed?.next}, now, waitingSince);
+        if (confirmed?.mirrored) delay = Math.min(delay, 30000);
         setState({
           result: confirmed,
           advanced,
@@ -181,7 +173,7 @@ export function Updates({live}) {
           ? 'Đang kiểm tra Vietlott…'
           : result
             ? advanced
-              ? 'Đã cập nhật #' + result.recent[0].id + ' lúc'
+              ? (result.mirrored ? 'Đã đồng bộ bản lưu #' : 'Đã cập nhật #') + result.recent[0].id + ' lúc'
               : 'Đã kiểm tra'
             : 'Dữ liệu kho';
   return (

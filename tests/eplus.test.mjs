@@ -91,3 +91,19 @@ test('show picks without a schedule, retain published picks, and advance only on
   assert.equal(forecastFor('mega645', history, ledger).id, '00102');
   assert.equal(forecastFor('mega645', history.slice(0, 1)), null);
 });
+
+test('fast games refresh the forecast window instead of repeating a batch', () => {
+  for (const game of ['bingo18','keno']) {
+    const history = sample(game);
+    history.forEach(d => d.id = d.id.padStart(7,'0'));
+    const next = {id:'0000101', at:100000};
+    const rows = prepare(game,next,{},1,history);
+    assert.equal(rows.length,1);
+    const legacy = {...rows[0], through:'0000090', published:2, commit:'a'.repeat(40)};
+    const ledger = {[next.id]:legacy};
+    const result = forecastFor(game,history,ledger,next);
+    assert.equal(result.through,'0000100');
+    assert.equal(result.record,undefined);
+    assert.equal(ledger[next.id],legacy);
+  }
+});

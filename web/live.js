@@ -123,3 +123,43 @@ export function retryDelay(game, previous, failures, now = Date.now()) {
   const retry = Math.min(60_000, base * 2 ** Math.min(4, failures - 1));
   return remaining > 0 ? Math.min(remaining, retry) : retry;
 }
+
+export async function fetchLatest(game, signal, previous, archive, now = Date.now()) {
+  const fast = products[game]?.fast;
+  const known = previous?.recent ?? archive;
+  async function read(url) {
+    const response = await fetch(url, {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]), cache: 'no-store',
+      credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
+    });
+    if (!response.ok) throw Error('Feed unavailable');
+    return readLive(game, await response.json(), Math.max(now, Date.now()));
+  }
+  let direct;
+  try {
+    direct = await read(resultURL(game));
+  } catch (error) {
+    if (!fast || signal.aborted) throw error;
+  }
+  if (!fast || direct?.drawing) return direct;
+  if (direct) {
+    const latest = direct.recent[0];
+    if (latest.id >= known[0].id) {
+      mergeRecent(known, direct.recent);
+      if (latest.id > known[0].id || direct.next?.at > now) return direct;
+    }
+  }
+  try {
+    const url = 'https://raw.githubusercontent.com/vietnam-awesome/vietlott-lab/fast-data/' + game + '.json';
+    const snapshot = await read(url);
+    if (!snapshot.drawing && snapshot.recent[0].id > known[0].id) {
+      mergeRecent(known, snapshot.recent);
+      if (direct) mergeRecent(direct.recent, snapshot.recent);
+      return {...snapshot, mirrored: true};
+    }
+  } catch (error) {
+    if (signal.aborted) throw error;
+  }
+  if (direct) return direct;
+  throw Error('No newer verified draw');
+}

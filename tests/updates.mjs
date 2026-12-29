@@ -6,6 +6,7 @@ export async function checkUpdates(browser, url) {
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('https://raw.githubusercontent.com/**', route => route.abort());
   await page.clock.install({time: new Date('2025-01-02T03:00:00Z')});
   let release;
   const gate = new Promise((resolve) => {
@@ -211,4 +212,39 @@ export async function checkRescheduledDraw(browser, url) {
   console.log(
     'Passed shifted Bingo18 deadline, conflicting result, retry, pause and new ID with identical numbers',
   );
+}
+
+export async function checkMirror(browser, url) {
+  const page = await browser.newPage({viewport:{width:355,height:768}});
+  page.setDefaultTimeout(8000);
+  try {
+    let id = 203322;
+    await page.route('**/data/bingo18.json', async route => {
+      const data = await (await route.fetch()).json();
+      const recent = Array.from({length:30}, (_,i) => ({
+        id:String(203321-i).padStart(7,'0'), date:'2025-01-02', values:[1,4,6],
+      }));
+      await route.fulfill({json:{...data,recent,forecasts:{}}});
+    });
+    await page.route('https://media.vietlott.vn/**', route => route.abort());
+    await page.route('https://raw.githubusercontent.com/**', route => route.fulfill({
+      headers:{'access-control-allow-origin':'*'},
+      json:{schemaVersion:2,sync:{state:'ok'},runtt:0,lastResult:{
+        ky:String(id).padStart(7,'0'),date:'2025-01-02 21:00:00',kq:['2','3','5'],
+      }},
+    }));
+    await page.goto(url + '/bingo-18/phan-tich/');
+    await page.locator('.eplus h2').filter({hasText:'#0203323'}).waitFor();
+    assert.match(await page.locator('h1').innerText(), /#0203322/);
+    id++;
+    await page.getByRole('button',{name:'Làm mới'}).click();
+    await page.locator('.eplus h2').filter({hasText:'#0203324'}).waitFor();
+    assert.match(await page.locator('.eplus').innerText(), /30 kỳ đến #0203323/);
+    id--;
+    await page.getByRole('button',{name:'Làm mới'}).click();
+    await page.locator('.warning').waitFor();
+    assert.match(await page.locator('.eplus h2').innerText(), /#0203324/);
+  } finally {
+    await page.close();
+  }
 }

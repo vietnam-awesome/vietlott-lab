@@ -50,7 +50,8 @@ export function forecastFor(game, recent, ledger = {}, next) {
   const id = String(Number(through) + 1).padStart(through.length, '0');
   const schedule = next?.id === id ? next : null;
   const record = ledger[id];
-  if (certified(record, schedule?.at ?? Infinity))
+  const fast = game === 'keno' || game === 'bingo18';
+  if ((!fast || record?.through === through) && certified(record, schedule?.at ?? Infinity))
     return {id, schedule, record, picks: record.picks, through: record.through};
   if (recent.length < 30) return null;
   return {id, schedule, through, picks: predict(game, id, recent)};
@@ -58,11 +59,10 @@ export function forecastFor(game, recent, ledger = {}, next) {
 
 export function prepare(game, next, ledger, now, history) {
   if (!next || !Number.isFinite(next.at) || next.at <= now + 60000) return [];
-  const fast = game === 'keno' || game === 'bingo18';
   const rows = [];
   const picks = predict(game, next.id, history);
   const first = Number(next.id);
-  for (let i = 0; i < (fast ? 400 : game === 'lotto535' ? 2 : 1); i++) {
+  for (let i = 0; i < (game === 'lotto535' ? 2 : 1); i++) {
     const id = String(first + i).padStart(next.id.length, '0');
     if (ledger[id]) continue;
     rows.push({id, picks, earliest: next.at, model: 'weighted-10-30', through: history[0].id});
