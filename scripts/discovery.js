@@ -1,3 +1,4 @@
+import {bingo, guides} from '../src/game-rules.js';
 import {readFile, writeFile} from 'node:fs/promises';
 import {load} from 'cheerio';
 import {games, repo} from '../src/catalog.js';
@@ -52,7 +53,7 @@ function resultText(key, values) {
     return ['Đặc biệt', 'Nhất', 'Nhì', 'Ba']
       .map((tier, i) => tier + ' ' + values.slice(i * (i + 1), (i + 1) * (i + 2)).join(' '))
       .join(' · ');
-  if (key === 'bingo18') return values.join(' + ') + ' = ' + values.reduce((a, b) => a + b, 0);
+  if (key === 'bingo18') return values.join(' + ') + ' = ' + bingo(values).total + ' · ' + bingo(values).group;
   if (key === 'power655' || key === 'lotto535')
     return show(values.slice(0, -1)) + ' · Đặc biệt ' + show(values.slice(-1));
   return show(values);
@@ -264,6 +265,9 @@ function productBody(page, pages, {header, hero}) {
   <main class="wrap archive">
     ${nav(pages)}
     ${hero}
+    <details class="play-guide"><summary>Cách chơi ${escape(d.name)}</summary>
+      ${guides[d.key].map(line => '<p>' + escape(line) + '</p>').join('')}
+    </details>
     <div class="archive-links"><a class="download" href="data/${d.key}.csv" download>Tải CSV · ${format(d.draws)} kỳ</a>
       <a href="data/${d.key}.json">Thống kê JSON</a><a href="data/insights-${d.key}.json">Phân tích JSON</a>
       <a href="${page.slug}.md">Markdown</a>

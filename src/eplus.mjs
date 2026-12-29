@@ -1,11 +1,12 @@
-// ePlus v2. Input is a snapshot of completed draws, newest first.
+import {bingo} from './game-rules.js';
+// ePlus v3. Input is a snapshot of completed draws, newest first.
 export function predict(game, id, history) {
   const draws = history.slice(0, 30);
   if (draws.length !== 30 || draws.some((d, i) => !(Number(d.id) < Number(i ? draws[i-1].id : id))))
     throw Error('Expected 30 earlier draws in descending order');
 
   const max = game.startsWith('max');
-  const count = max ? 2 : game === 'bingo18' ? 3 : game === 'keno' ? 20 : game === 'lotto535' ? 5 : 6;
+  const count = max ? 2 : game === 'bingo18' ? 3 : game === 'keno' ? 10 : game === 'lotto535' ? 5 : 6;
   const size = max ? 1000 : {power655:55, mega645:45, lotto535:35, bingo18:6, keno:80}[game];
   function rank(limit, select) {
     const points = Array(limit + 1).fill(0);
@@ -21,7 +22,14 @@ export function predict(game, id, history) {
     return Array.from({length:limit}, (_, i) => max ? i : i + 1)
       .sort((a,b) => points[b] - points[a] || last[a] - last[b] || a - b);
   }
-  const picks = rank(size, values => values.slice(0, count)).slice(0, count).sort((a,b) => a - b);
+  if (game === 'bingo18') {
+    // Rank complete unordered triples, preserving repeated faces.
+    const code = rank(666, values => [Number([...values].sort().join(''))])[0];
+    return String(code).split('').map(Number);
+  }
+  if (game === 'max3dpro')
+    return [0,1].map(i => String(rank(1000, values => [values[i]])[0]).padStart(3,'0'));
+  const picks = rank(size, values => game === 'keno' ? values : values.slice(0, count)).slice(0, count).sort((a,b) => a - b);
   if (max) return picks.map(n => String(n).padStart(3, '0'));
   if (game === 'power655' || game === 'lotto535') {
     const bonus = rank(game === 'power655' ? 55 : 12, values => [values[count]]);
@@ -33,7 +41,11 @@ export function predict(game, id, history) {
 export function compare(game, picks, values) {
   const extra = game === 'power655' || game === 'lotto535';
   const count = picks.length - Number(extra);
-  const remaining = values.slice(0, count).map(Number);
+  if (game === 'max3dpro') {
+    const hits = picks.filter((pick,i) => pick === values[i]).length;
+    return {hits, count, bonus:null, reversed:hits === 0 && picks[0] === values[1] && picks[1] === values[0]};
+  }
+  const remaining = values.slice(0, game === 'keno' ? 20 : count).map(Number);
   let hits = 0;
   for (const pick of picks.slice(0, count)) {
     const i = remaining.indexOf(Number(pick));
@@ -41,6 +53,13 @@ export function compare(game, picks, values) {
     remaining.splice(i, 1);
     hits++;
   }
+  if (game === 'bingo18') {
+    const guess = bingo(picks);
+    const actual = bingo(values);
+    return {hits, count, bonus:null, sameTotal:guess.total === actual.total, sameGroup:guess.group === actual.group};
+  }
+  if (game === 'power655')
+    return {hits, count, bonus:picks[6] === values[6], jackpot2:hits === 5 && picks.slice(0,6).includes(values[6])};
   return {hits, count, bonus: extra ? Number(picks[count]) === Number(values[count]) : null};
 }
 
@@ -65,7 +84,7 @@ export function prepare(game, next, ledger, now, history) {
   for (let i = 0; i < (game === 'lotto535' ? 2 : 1); i++) {
     const id = String(first + i).padStart(next.id.length, '0');
     if (ledger[id]) continue;
-    rows.push({id, picks, earliest: next.at, model: 'weighted-10-30', through: history[0].id});
+    rows.push({id, picks, earliest: next.at, model: 'weighted-10-30-v3', through: history[0].id});
   }
   return rows;
 }

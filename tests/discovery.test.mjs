@@ -55,7 +55,7 @@ test('Max 3D keeps leading zeroes, prize boundaries and partial confirmation', (
 
 test('Bingo18 ranks sums within the last 100 records', () => {
   const p = example('bingo18', [[6, 6, 6], ...Array(100).fill([1, 1, 2])], {official: true, matched: true});
-  assert.equal(p.recent[0].text, '1 + 1 + 2 = 4');
+  assert.equal(p.recent[0].text, '1 + 1 + 2 = 4 · Nhỏ');
   assert.deepEqual(p.ranked, [{number: 4, count: 100, label: '04'}]);
   assert.equal(p.data.draws, 101);
 });

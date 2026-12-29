@@ -27,6 +27,7 @@ import {Insights, loadInsights} from './Insights.jsx';
 import {Switch, Tabs} from './beui/Controls.jsx';
 import {forecastFor, scored} from '../src/eplus.mjs';
 import {rank, gapBand} from '../statistics.mjs';
+import {bingo, guides} from '../src/game-rules.js';
 import {repo, games} from '../src/catalog.js';
 import {analyses, sections, routeFor} from '../src/routes.js';
 import {startNavigation, currentPage, listen, updateHead} from './navigation.js';
@@ -44,6 +45,7 @@ const pad = (n, width = 2) => String(n).padStart(width, '0');
 const tiers = ['Đặc biệt', 'Nhất', 'Nhì', 'Ba'];
 
 function Results({game, values, full = false}) {
+  const summary = game === 'bingo18' && bingo(values);
   const max = game.startsWith('max');
   if (max && full)
     return (
@@ -71,7 +73,7 @@ function Results({game, values, full = false}) {
           </React.Fragment>
         );
       })}
-      {game === 'bingo18' && <span>Tổng {values.reduce((a, b) => a + b)}</span>}
+      {summary && <span>Tổng {summary.total} · {summary.group}</span>}
     </div>
   );
 }
@@ -157,6 +159,10 @@ function Overview({game, data, live, heading}) {
       <ResultHero game={game} latest={latest} official={official} status={status}
         heading={heading} live={!!live.result} />
       <Updates live={live} />
+      <details key={game} className="play-guide">
+        <summary>Cách chơi {games[game][0]}</summary>
+        {guides[game].map(line => <p key={line}>{line}</p>)}
+      </details>
       {latest.id !== data.recent[0].id && (
         <p className="note cutoff">
           <Info size={16} />
@@ -453,9 +459,13 @@ function Forecast({game, recent, ledger, next, stale}) {
   const hits = rows.reduce((sum, row) => sum + row.hits, 0);
   const total = rows.length * (rows[0]?.count ?? 0);
   const extra = rows[0]?.bonus != null;
-  const unit = game.startsWith('max') ? 'bộ ba đặc biệt' : game === 'bingo18' ? 'mặt' : 'số chính';
+  const unit = game === 'max3dpro' ? 'vị trí' : game.startsWith('max') ? 'bộ ba đặc biệt' : game === 'bingo18' ? 'mặt' : 'số chính';
   function numbers(values) {
-    const main = values.slice(0, rows[0].count);
+    if (game === 'bingo18') {
+      const {total, group} = bingo(values);
+      return values.join(' + ') + ' = ' + total + ' · ' + group;
+    }
+    const main = game === 'keno' ? values : values.slice(0, rows[0].count);
     return main.map(v => pad(v, game.startsWith('max') ? 3 : game === 'bingo18' ? 1 : 2)).join(' ')
       + (extra ? ' + ' + pad(values.at(-1)) : '');
   }
@@ -464,6 +474,7 @@ function Forecast({game, recent, ledger, next, stale}) {
       <h2>Dự đoán ePlus{forecast && ' · Kỳ #' + forecast.id}</h2>
       {forecast ? (
         <>
+          {game === 'keno' && <p>{forecast.picks.length === 10 ? 'Bậc 10 · Dò với 20 số quay ra' : 'Bản cũ dự đoán cả 20 số quay ra'}</p>}
           <Results game={game} values={forecast.picks} />
           <p>{forecast.record ? proof(forecast.record) : 'Tạm tính · Chưa chốt'} · 30 kỳ đến #{forecast.through}</p>
           {stale ? <p role="status">Chưa lấy được kết quả mới hơn #{recent[0].id}. Mã kỳ dự đoán có thể đã qua.</p> : forecast.schedule ? (
@@ -476,7 +487,8 @@ function Forecast({game, recent, ledger, next, stale}) {
         <summary>Công thức ePlus</summary>
         <p>Chỉ chấm dự đoán đã công bố trước giờ quay. Tần suất cũ không làm tăng xác suất trúng.</p>
         <p>Điểm = 60% × số lần xuất hiện trong 10 kỳ / 10 + 40% × số lần xuất hiện trong 30 kỳ / 30.</p>
-        <p>Chọn các số có điểm cao nhất. Nếu bằng điểm, ưu tiên số xuất hiện gần hơn rồi đến số nhỏ hơn.
+        <p>{game === 'bingo18' ? 'Xếp hạng cả bộ ba, giữ số lặp và bỏ qua thứ tự.' :
+            game === 'max3dpro' ? 'Xếp hạng riêng từng vị trí của cặp Đặc biệt.' : 'Chọn các số có điểm cao nhất.'} Nếu bằng điểm, ưu tiên số xuất hiện gần hơn rồi đến số nhỏ hơn.
           Số đặc biệt tính riêng. Keno và Bingo18 tính lại sau mỗi kết quả mới. Bộ số có thể trùng kỳ trước.</p>
       </details>
       {!rows.length ? <p>Chưa có kỳ đủ điều kiện đối chiếu.</p> : <details className="scores">
@@ -484,10 +496,13 @@ function Forecast({game, recent, ledger, next, stale}) {
           Đã chấm {rows.length}/{Math.min(30, recent.length)} kỳ gần nhất · Trùng {hits}/{total} {unit} ({(100 * hits / total).toLocaleString('vi-VN', {maximumFractionDigits: 2})}%)
         </summary>
         {extra && <p>Số đặc biệt trùng {rows.filter(r => r.bonus).length}/{rows.length} kỳ.</p>}
-        <p>Kỳ chỉ có ngày quay cần bản ghi từ trước ngày đó. Mỗi số chỉ được ghép một lần, không xét thứ tự. Tỷ lệ trên tính theo số phần tử trùng, không phải tỷ lệ trúng giải.</p>
+        {game === 'bingo18' && <p>Đúng tổng {rows.filter(r => r.sameTotal).length}/{rows.length} kỳ · Đúng nhóm {rows.filter(r => r.sameGroup).length}/{rows.length} kỳ</p>}
+        <p>Kỳ chỉ có ngày quay cần bản ghi từ trước ngày đó. {game === 'max3dpro' ? 'Đối chiếu từng bộ theo đúng vị trí.' : 'Mỗi số chỉ được ghép một lần, không xét thứ tự.'} Tỷ lệ trên tính theo số phần tử trùng, không phải tỷ lệ trúng giải.</p>
         {rows.map(row => (
           <article key={row.id}>
             <strong>#{row.id} · Trùng {row.hits}/{row.count} {unit}
+              {row.reversed && ' · Đảo thứ tự'}
+              {row.jackpot2 && ' · 5 số chính + số đặc biệt trong 6 số chọn'}
               {extra && (row.bonus ? ' · Trùng số đặc biệt' : ' · Lệch số đặc biệt')}</strong>
             <div>ePlus <b>{numbers(row.picks)}</b></div>
             <div>Thực tế <b>{numbers(row.values)}</b></div>
