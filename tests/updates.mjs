@@ -90,12 +90,12 @@ export async function checkScheduledDraw(browser, url) {
   });
   await page.route('https://media.vietlott.vn/**', async (route) => {
     requests++;
-    const draw = requests < 3 ? previous : next;
+    const draw = requests < 4 ? previous : next;
     await route.fulfill({
       headers: {'access-control-allow-origin': '*'},
       json: {
         schemaVersion: 2,
-        sync: {state: 'ok'},
+        sync: requests === 3 ? {state: 'waiting', ky: '00002'} : {state: 'ok'},
         runtt: requests === 2 ? 1 : 0,
         isSort: true,
         live_date: draw.date + ' 18:00:00',
@@ -118,15 +118,18 @@ export async function checkScheduledDraw(browser, url) {
   await page.locator('.check-status').filter({hasText: 'Đang quay'}).waitFor();
   assert.match(await page.locator('h1').innerText(), /#00001/);
   await page.clock.fastForward(11000);
+  await page.locator('.check-status').filter({hasText: 'Đang chờ kết quả #00002'}).waitFor();
+  assert.match(await page.locator('h1').innerText(), /#00001/);
+  await page.clock.fastForward(11000);
   await page.locator('h1').filter({hasText: '#00002'}).waitFor();
-  assert.equal(requests, 3);
+  assert.equal(requests, 4);
   assert.match(await page.locator('.upcoming').innerText(), /#00003/);
   await page.locator('.cutoff').waitFor();
   await page.clock.fastForward(901000);
   await page.locator('.cutoff').waitFor({state: 'hidden'});
   assert.equal(archives, 2);
   assert.equal(navigations, 1);
-  assert.equal(requests, 3);
+  assert.equal(requests, 4);
   assert.ok(await page.evaluate(() => window.scrollY > 0));
   assert.equal(await page.getByLabel('Khoảng thống kê').inputValue(), '1');
   assert.equal(await page.getByRole('switch').getAttribute('aria-checked'), 'true');

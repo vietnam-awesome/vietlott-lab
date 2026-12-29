@@ -102,3 +102,15 @@ test('late results and a prolonged draw back off instead of looping at full spee
     assert.equal(delayUntilCheck('power655', feed, start + 600000, start), 60000);
   }
 });
+test('a waiting result is not an outage even when the feed advertises another draw', () => {
+  const pending = readLive('bingo18', {
+    schemaVersion: 2,
+    runtt: 0,
+    sync: {state: 'waiting', ky: '0203347'},
+    next_ky: '0203348',
+    next_date: '2026-12-29 19:36:00',
+    lastResult: {ky: '0203346', date: '2026-12-29 19:29:00', kq: ['4', '6', '2']},
+  });
+  assert.deepEqual(pending, {drawing: true, waiting: '0203347'});
+  assert.equal(delayUntilCheck('bingo18', pending), 5000);
+});

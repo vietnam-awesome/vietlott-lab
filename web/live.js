@@ -22,7 +22,17 @@ const equal = (a, b) => a.date === b.date && a.values.join() === b.values.join()
 
 // Only accept complete official draws. The next draw time is advisory, never a result.
 export function readLive(game, feed, now = Date.now()) {
-  if (feed.schemaVersion !== 2 || feed.sync?.state !== 'ok') throw Error('Unconfirmed feed');
+  if (feed.schemaVersion !== 2) throw Error('Unconfirmed feed');
+  // During publication next_ky may already refer to the following draw.
+  // Keep waiting for sync.ky and ignore the unconfirmed payload entirely.
+  if (
+    feed.sync?.state === 'waiting' &&
+    typeof feed.sync.ky === 'string' &&
+    (products[game]?.fast ? /^\d{7}$/ : /^\d{5}$/).test(feed.sync.ky)
+  ) {
+    return {drawing: true, waiting: feed.sync.ky};
+  }
+  if (feed.sync?.state !== 'ok') throw Error('Unconfirmed feed');
   if (feed.runtt === 1) return {drawing: true};
   let draws, stamps, payout;
   if (pools[game]) {

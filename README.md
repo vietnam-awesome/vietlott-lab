@@ -26,7 +26,7 @@ Dự án nghiên cứu độc lập của cộng đồng, không đại diện c
 - Giờ quay và đồng hồ đếm ngược dùng giờ Việt Nam (UTC+7). Đồng hồ phụ thuộc vào giờ thiết bị và lịch do nguồn cung cấp. Khi hết giờ, web đợi nguồn xác nhận. Thời điểm kiểm tra là thời điểm trình duyệt nhận kết quả. Nguồn có thể cập nhật trễ.
 - Bấm **Theo giờ quay** để tạm dừng, bấm **Đã tạm dừng** để bật lại. **Làm mới** vẫn hoạt động khi đã tạm dừng. Khi tab bị ẩn hoặc mất mạng, web ngưng gọi nguồn và kiểm tra lại lúc quay về nếu chế độ tự động đang bật. Nếu yêu cầu thất bại hoặc dữ liệu mâu thuẫn, kết quả đã xác nhận được giữ nguyên. Khoảng cách thử lại tăng dần đến một phút, luôn ưu tiên giờ quay sắp tới.
 - Kết quả và 30 bản ghi gần đây được ghép theo mã kỳ trong bộ nhớ. Tìm mã kỳ hoặc ngày trong mục **Lịch sử**. Thống kê, kiểm chứng và CSV dùng kho đã đối chiếu. Nếu kỳ mới hơn kho, web hiển thị cả hai mốc. Khi đang bật tự động và tab hiển thị, web kiểm tra bản thống kê đã xuất bản mỗi 15 phút trong thời gian kho còn chậm hơn kết quả. Khi có bản mới phù hợp, web cập nhật ngay trong trang. Việc kiểm tra này không kích hoạt GitHub Actions. Kết quả đang quay dở không được tính.
-- Khi tải dữ liệu lần đầu, web hiển thị khung chờ. Khi làm mới, kết quả hiện có vẫn hiển thị. [Xem khung chờ](docs/skeleton.webp) · [Xem kết quả trên điện thoại](docs/updates.webp)
+- Khi tải dữ liệu lần đầu, web hiển thị khung chờ. Khi làm mới, kết quả hiện có vẫn hiển thị. [Xem khung chờ](docs/skeleton.webp) · [Xem kết quả trên điện thoại](docs/updates.webp) · [Tự cập nhật kỳ Bingo18](docs/scheduled-update.webp)
 
 ## So sánh và phân tích theo sản phẩm
 

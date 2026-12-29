@@ -51,7 +51,7 @@ export function useUpdates(game, data, auto, setAuto) {
         const result = readLive(game, raw);
         if (result.drawing) {
           waitingSince ??= Date.now();
-          setState({drawing: true, result: previous});
+          setState({drawing: true, waiting: result.waiting, result: previous});
         } else {
           // Verify overlap with the archive and with prior browser checks.
           const recent = mergeRecent(archive.current.recent, result.recent);
@@ -144,7 +144,9 @@ export function Updates({live}) {
         ? 'Giữ kết quả đã xác nhận lúc'
         : 'Chưa xác nhận được · dùng dữ liệu kho'
       : drawing
-        ? 'Đang quay · chờ xác nhận'
+        ? live.waiting
+          ? 'Đang chờ kết quả #' + live.waiting
+          : 'Đang quay · chờ xác nhận'
         : loading
           ? 'Đang kiểm tra Vietlott…'
           : result
