@@ -1,0 +1,28 @@
+# Vietlott Lab
+
+## Phạm vi
+
+- Dùng JavaScript trên Node.js 24 cho crawler, xử lý dữ liệu, trang web và kiểm thử. Giữ giao diện tiếng Việt và các điều khiển beUI hiện có.
+- Giữ Vietlott làm nguồn chính. Dùng vietvudanh/vietlott-data cho lịch sử, đối chiếu và dự phòng. Dừng đồng bộ khi hai nguồn xung đột. Giữ trạng thái xác nhận từng nguồn và các khoảng thiếu mã kỳ.
+- Giữ mã kỳ và bộ ba Max 3D dưới dạng chuỗi có số 0 đầu. Dùng giờ Việt Nam. Tách số chính, số đặc biệt và các nhóm giải theo quy tắc trong src/analysis.js.
+- Phân biệt dữ liệu trực tiếp trên trình duyệt với kho dùng cho thống kê. Chỉ hiển thị kết quả hoàn tất. Giữ bộ lọc khi cập nhật. Không diễn giải tần suất quá khứ thành dự báo.
+
+## Web và dữ liệu cho công cụ tìm kiếm
+
+- Cập nhật danh mục tại src/catalog.js. Giữ các liên kết #analysis, #history và #data hoạt động. Dùng URL HTML riêng cho trang sản phẩm trong sitemap.
+- Sửa nguồn trong scripts/discovery.js và các mẫu liên quan. Tạo HTML, Markdown, JSON-LD và danh mục từ cùng bản thống kê. Mọi câu trả lời trong FAQPage phải xuất hiện trên trang và khớp dữ liệu nguồn.
+- Tạo lại dist/ bằng lệnh build. Không commit dist/ hay dữ liệu thu thập ngoài phạm vi thay đổi. Tệp agents.md xuất bản cho người đọc dữ liệu được tạo riêng với tài liệu này.
+
+## Kiểm tra
+
+Chạy lần lượt trong thư mục gốc với Node.js 24 và Chrome có sẵn.
+
+```sh
+npm ci --ignore-scripts
+npm test
+npm run build
+git diff --exit-code -- data/
+npm run test:web
+```
+
+Có thể đặt CHROME_PATH trỏ đến Chromium. Kiểm tra các trang sản phẩm khi tắt JavaScript và luồng cập nhật trực tiếp khi bật JavaScript. Lệnh npm start gọi nguồn thật và cập nhật dữ liệu, chỉ chạy khi cần đồng bộ.

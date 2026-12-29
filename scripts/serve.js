@@ -2,12 +2,31 @@ import {fileURLToPath} from 'node:url';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 
+import {games} from '../src/catalog.js';
+
+const pages = new Set([
+  'index.html',
+  'index.md',
+  'llms.txt',
+  'llms-full.txt',
+  'agents.md',
+  'robots.txt',
+  'sitemap.xml',
+  'share.jpg',
+  'font-license.txt',
+  'beui-license.txt',
+  ...Object.values(games).flatMap(([, , slug]) => [slug + '.html', slug + '.md']),
+]);
+
 const types = {
+  md: 'text/markdown; charset=utf-8',
+  xml: 'application/xml',
+  jpg: 'image/jpeg',
   html: 'text/html',
   css: 'text/css',
   js: 'text/javascript',
   woff2: 'font/woff2',
-  txt: 'text/plain',
+  txt: 'text/plain; charset=utf-8',
   json: 'application/json',
   csv: 'text/csv',
 };
@@ -18,9 +37,7 @@ export function serve(root = new URL('../dist/', import.meta.url)) {
     const name = path === '/' ? 'index.html' : path.slice(1);
     if (
       !['GET', 'HEAD'].includes(req.method) ||
-      !/^(?:index\.html|(?:beui|font)-license\.txt|(?:assets|data)\/[a-zA-Z0-9_-]+(?:\.[a-z0-9]+)?)$/.test(
-        name,
-      )
+      (!pages.has(name) && !/^(?:assets|data)\/[a-zA-Z0-9_-]+(?:\.[a-z0-9]+)?$/.test(name))
     ) {
       res.writeHead(404).end();
       return;
