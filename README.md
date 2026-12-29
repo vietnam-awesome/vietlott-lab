@@ -12,7 +12,7 @@ Dự án nghiên cứu độc lập của cộng đồng, không đại diện c
 - **Tính cả số đặc biệt** chỉ có ở Power 6/55. Mặc định ma trận và Top 10 tính 6 số chính. Khi bật, số đặc biệt cũng được tính cho cả ngày vắng mặt và tần suất. Ví dụ ở kỳ #01442, số 32 vắng 102 ngày nếu chỉ tính 6 số chính và 30 ngày nếu tính thêm số đặc biệt.
 - **Kiểm chứng** tách riêng các giá trị trung bình và dải tham chiếu trong mục có thể mở rộng. Mọi phép kiểm chứng luôn dùng 6 số chính.
 
-Phần thống kê tương tác chạy bằng JavaScript thuần trong [statistics.mjs](statistics.mjs) và [app.js](app.js). Cách tính ngày theo mốc kỳ cuối và cách sắp thứ tự tham khảo [Vietlott Data](https://vietvudanh.github.io/vietlott-data/) và [DaysSince trong mã Go](https://github.com/vietvudanh/vietlott-data/blob/main/crawler/internal/render/stats.go). Phần thu thập, đối chiếu và tạo báo cáo ngoại tuyến vẫn chạy bằng Python.
+Phần thống kê tương tác chạy bằng JavaScript thuần trong [statistics.mjs](statistics.mjs) và [app.js](app.js). Cách tính ngày theo mốc kỳ cuối và cách sắp thứ tự tham khảo [Vietlott Data](https://vietvudanh.github.io/vietlott-data/) và [DaysSince trong mã Go](https://github.com/vietvudanh/vietlott-data/blob/main/crawler/internal/render/stats.go). Crawler, đối chiếu nguồn, kiểm thử và tạo báo cáo đều dùng JavaScript trên Node.js 24.
 
 ## Kết quả nghiên cứu
 
@@ -27,16 +27,34 @@ Cả hai cách chọn đều nằm trong dải biến động dự kiến ở t�
 
 ## Chạy trên máy
 
-Dùng Python 3.10 trở lên với cơ sở múi giờ IANA. Trên Windows có thể cần cài thêm `tzdata`. Dùng Node.js 24 để kiểm thử JavaScript. Không cần cài gói npm. Với dữ liệu đã lưu, các lệnh sau chạy ngoại tuyến từ thư mục gốc.
+Cài **Node.js 24** kèm npm. Chạy các lệnh sau ở thư mục gốc. Sau khi cài các gói theo lockfile, kiểm thử và tạo lại báo cáo đều chạy ngoại tuyến.
 
 ```sh
-node --test tests/statistics.test.mjs
-python3 -m unittest discover -s tests -v
-python3 research.py
-python3 -m http.server 8000 --bind 127.0.0.1
+npm ci --ignore-scripts
+npm test
+npm run build
+npm run serve
 ```
 
-Mở [dashboard](http://127.0.0.1:8000/). Dùng máy chủ HTTP để trình duyệt tải mô-đun JavaScript và dữ liệu cùng nguồn.
+Mở [dashboard](http://127.0.0.1:8000/). Máy chủ Node.js lắng nghe trên 127.0.0.1 và chỉ phục vụ tài nguyên của dashboard cùng trang kiểm tra giao diện. Đặt biến môi trường `PORT` để đổi cổng.
+
+| Lệnh | Tác dụng | Dùng mạng ngoài |
+|---|---|---|
+| `npm start` | Đồng bộ kỳ mới và đối chiếu với nguồn dự phòng | Có |
+| `npm run audit:draws` | Đọc lại toàn bộ lịch sử từ kỳ đầu | Có |
+| `npm run build` | Tạo lại report.json từ CSV và sources.json | Không |
+| `npm run build -- --source-dir /path/to/jsonl` | Nhập hai tệp JSONL trên máy để đối chiếu | Không |
+| `npm test` | Kiểm tra crawler bằng dữ liệu mẫu, kiểm chứng thống kê và máy chủ | Không |
+
+### Tổ chức mã nguồn
+
+Quy trình tham khảo [arcade-crawler](https://github.com/hoangsvit/arcade-crawler) với Node.js 24, Crawlee, các mô-đun tách theo nhiệm vụ và GitHub Actions. Bảng Vietlott có sẵn trong HTML, nên crawler dùng BasicCrawler, fetch và Cheerio. Chromium chỉ phục vụ kiểm tra giao diện trong CI.
+
+- [src/main.js](src/main.js) điều phối các chế độ chạy, kiểm tra cả hai sản phẩm rồi ghi qua tệp tạm.
+- [src/crawler.js](src/crawler.js) quản lý hàng đợi trong bộ nhớ. Giới hạn hai yêu cầu đồng thời, tối đa hai lần thử lại sau lỗi tạm thời, thời gian tải 15 giây mỗi lần và 4 MB mỗi phản hồi.
+- [src/extractors.js](src/extractors.js) đọc HTML, JSON kết quả và cơ cấu giải thưởng.
+- [src/draws.js](src/draws.js) kiểm tra ngày theo giờ Việt Nam, mã kỳ, nguồn dự phòng và tính nhất quán với lịch sử.
+- [src/research.js](src/research.js) tạo các cửa sổ thống kê và kiểm chứng theo thứ tự thời gian. Mã đọc CSV và tính tần suất dùng chung với dashboard.
 
 ## Phương pháp
 
@@ -64,10 +82,10 @@ Nguồn thứ hai là [vietvudanh/vietlott-data](https://github.com/vietvudanh/v
 
 ### Cách đồng bộ và đối chiếu
 
-- `python3 research.py --refresh` đọc trang kết quả mới nhất, lùi từng trang đến kỳ đã xác nhận trước đó nếu cần, rồi lấy kết quả kỳ gần nhất từ [Power](https://media.vietlott.vn/vlp-results/draws/results/power655.json) hoặc [Mega](https://media.vietlott.vn/vlp-results/draws/results/mega645.json). Chỉ chấp nhận JSON đã hoàn tất quay. Sau đó tải JSONL để so sánh các kỳ chung theo mã, ngày, sáu số chính và số đặc biệt.
+- `npm start` đọc trang kết quả mới nhất, lùi từng trang đến kỳ đã xác nhận trước đó nếu cần, rồi lấy kết quả kỳ gần nhất từ [Power](https://media.vietlott.vn/vlp-results/draws/results/power655.json) hoặc [Mega](https://media.vietlott.vn/vlp-results/draws/results/mega645.json). Chỉ chấp nhận JSON đã hoàn tất quay. Sau đó tải JSONL để so sánh các kỳ chung theo mã, ngày, sáu số chính và số đặc biệt.
 - Nếu Vietlott bị lỗi hoặc chậm cập nhật, chương trình dùng các kỳ mới hợp lệ từ JSONL và đánh dấu chờ xác nhận. Khi Vietlott trở lại, các kỳ này được kiểm tra lại. Nếu JSONL lỗi, kết quả chính thức vẫn được lưu. Hai nguồn cùng lỗi, thiếu mã kỳ hoặc kết quả hợp lệ mâu thuẫn sẽ dừng cả đợt trước khi ghi. Xem lỗi trong Actions và đối chiếu bản gốc trước khi sửa.
-- `python3 research.py --audit` đọc lại tất cả trang lịch sử với khoảng nghỉ một giây giữa hai trang của mỗi sản phẩm. Lệnh này cần truy cập được kho lịch sử chính thức. Chạy thủ công khi cần kiểm tra lại dữ liệu cũ.
-- `python3 research.py --source-dir /path/to/jsonl` nhập hai tệp đối chiếu đã tải sẵn vào bản sao hiện có, giữ nguyên 197 kỳ đầu Mega. `python3 research.py` chỉ tạo lại báo cáo từ dữ liệu trong repo.
+- `npm run audit:draws` đọc lại tất cả trang lịch sử với khoảng nghỉ một giây giữa hai trang của mỗi sản phẩm. Lệnh này cần truy cập được kho lịch sử chính thức. Chạy thủ công khi cần kiểm tra lại dữ liệu cũ.
+- `npm run build -- --source-dir /path/to/jsonl` nhập hai tệp đối chiếu đã tải sẵn vào bản sao hiện có, giữ nguyên 197 kỳ đầu Mega. `npm run build` chỉ tạo lại báo cáo từ dữ liệu trong repo.
 - GitHub Actions kiểm tra PR và các lần push lên main. Lịch đồng bộ chạy lúc 20:37 giờ Việt Nam mỗi ngày hoặc chạy thủ công trên main. Nhánh cần cho phép GitHub Actions ghi các tệp dữ liệu đã qua kiểm tra. Lịch chạy không bảo đảm nguồn đã có kết quả ngay.
 
 ### Định dạng và giới hạn

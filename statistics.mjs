@@ -1,6 +1,6 @@
-// Dates in the CSV are Vietnamese calendar dates. Convert both to UTC midnight
-// so the visitor's time zone and daylight-saving transitions cannot change gaps.
+// Calendar days in Vietnam, independent of the browser or runner time zone.
 function dayNumber(date) {
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid date');
   const ms = Date.parse(date + 'T00:00:00Z');
   if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 10) !== date) {
     throw new Error('Invalid draw date');
@@ -8,25 +8,36 @@ function dayNumber(date) {
   return ms / 86400000;
 }
 
-export function readHistory(csv, game) {
-  const [header, ...lines] = csv.trim().split(/\r?\n/);
-  if (header !== 'id,date,n1,n2,n3,n4,n5,n6,bonus') throw new Error('Unexpected CSV');
+export function parseDraw({pool}, id, date, balls) {
+  if (typeof id !== 'string' || !/^\d{5}$/.test(id) || Number(id) === 0 ||
+      !Array.isArray(balls) || balls.length !== (pool === 55 ? 7 : 6) ||
+      new Set(balls).size !== balls.length ||
+      balls.some(n => !Number.isInteger(n) || n < 1 || n > pool)) {
+    throw new Error('Invalid draw #' + id);
+  }
+  const main = balls.slice(0, 6).sort((a, b) => a - b);
+  return {id, date, day: dayNumber(date), main, bonus: balls[6] ?? null};
+}
+
+export const header = 'id,date,n1,n2,n3,n4,n5,n6,bonus';
+
+export function parseCSV(csv, game) {
+  const [columns, ...lines] = csv.trimEnd().split(/\r?\n/);
+  if (columns !== header || !lines.length) throw new Error('Unexpected CSV');
   let previous = '';
-  const draws = lines.map((line, index) => {
+  return lines.map((line, index) => {
     const [id, date, ...fields] = line.split(',');
-    const bonusField = fields.pop();
-    const main = fields.map(Number);
-    const bonus = bonusField === '' ? null : Number(bonusField);
-    const balls = bonus === null ? main : [...main, bonus];
-    if (id !== String(index + 1).padStart(5, '0') || date <= previous ||
-        main.length !== 6 || (game.pool === 55) !== (bonus !== null) ||
-        new Set(balls).size !== balls.length ||
-        balls.some(n => !Number.isInteger(n) || n < 1 || n > game.pool)) {
-      throw new Error('Invalid draw #' + id);
+    if (fields.length !== 7 || Number(id) !== index + 1 || date <= previous ||
+        (game.pool === 45 && fields.pop() !== '') || fields.some(n => !/^\d{1,2}$/.test(n))) {
+      throw new Error('Invalid CSV row #' + id);
     }
     previous = date;
-    return {id, date, day: dayNumber(date), main, bonus};
+    return parseDraw(game, id, date, fields.map(Number));
   });
+}
+
+export function readHistory(csv, game) {
+  const draws = parseCSV(csv, game);
   const last = draws.at(-1);
   if (!last || last.id !== game.latest || last.date !== game.end ||
       last.bonus !== game.bonus || last.main.join() !== game.main.join()) {

@@ -18,13 +18,22 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: python3 -m unittest discover -s tests -v
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
       - run: node --check app.js
-      - run: node --test tests/statistics.test.mjs
+      - run: npm test
+      - name: Rebuild report offline and check reproducibility
+        run: |
+          npm run build
+          git diff --exit-code -- data/
       - name: Check both games on mobile and desktop
         run: |
-          python3 -m http.server 8000 --bind 127.0.0.1 &
-          trap 'kill $!' EXIT
+          node scripts/serve.js &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
           curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8000/ -o /dev/null
           google-chrome --headless --disable-gpu --virtual-time-budget=5000 --dump-dom \
             http://127.0.0.1:8000/tests/dashboard.html > "$RUNNER_TEMP/result.html"
@@ -37,14 +46,21 @@ jobs:
     needs: check
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
-    concurrency: refresh-data
+    concurrency:
+      group: refresh-data
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v6
-      - run: python3 research.py --refresh
-      - run: python3 -m unittest discover -s tests -v
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm start
+      - run: npm test
       - name: Save validated additions only
         run: |
           git add data/power655.csv data/mega645.csv data/report.json data/sources.json
