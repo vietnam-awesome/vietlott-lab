@@ -2,7 +2,7 @@ import {execFileSync} from 'node:child_process';
 import {readFile, writeFile} from 'node:fs/promises';
 import {games} from '../src/catalog.js';
 import {prepare} from '../src/eplus.mjs';
-import {readLive, resultURL} from '../web/live.js';
+import {mergeRecent, readLive, resultURL} from '../web/live.js';
 
 const file = 'data/eplus.json';
 const ledger = JSON.parse(await readFile(file, 'utf8'));
@@ -13,11 +13,13 @@ for (const game of Object.keys(games)) {
     if (!response.ok) throw Error('HTTP ' + response.status);
     const {next, recent} = readLive(game, await response.json());
     if (!next) throw Error('No confirmed upcoming draw');
+    const saved = JSON.parse(await readFile('dist/data/' + game + '.json', 'utf8'));
+    const history = mergeRecent(saved.recent, recent);
     const book = ledger[game] ??= {};
     // Retain recent draws and future picks. Older versions remain in Git.
     for (const id of Object.keys(book))
       if (Number(id) < Number(recent[0].id) - 100) delete book[id];
-    for (const row of prepare(game, next, book, Date.now())) {
+    for (const row of prepare(game, next, book, Date.now(), history)) {
       book[row.id] = row;
       fresh.push(row);
     }

@@ -186,7 +186,7 @@ Trường `prizes` chỉ lưu những kỳ có thông tin thưởng hợp lệ t
 
 ## Dự đoán ePlus trước giờ quay
 
-Trong **Lịch sử**, ePlus hiển thị bộ số ngẫu nhiên đã công bố cho mã kỳ tiếp theo khi có lịch trực tiếp từ Vietlott. Workflow Research trên main đọc lịch sau khi kiểm tra, bao gồm lần đồng bộ hằng ngày. Khi còn hơn một phút, ePlus công bố theo lô từ kỳ sắp tới (800 kỳ Keno/Bingo18, 8 kỳ cho mỗi sản phẩm khác). Không thay bộ số đã lưu. Mỗi mã kỳ dùng bộ sinh giả ngẫu nhiên cố định, không có lợi thế dự báo.
+Trong **Lịch sử**, ePlus hiển thị bộ số đã công bố cho mã kỳ tiếp theo khi có lịch trực tiếp từ Vietlott. Workflow Research trên main đọc lịch sau khi kiểm tra, bao gồm lần đồng bộ hằng ngày. Khi còn hơn một phút, ePlus công bố theo lô từ kỳ sắp tới (400 kỳ Keno/Bingo18, 2 kỳ Lotto, 1 kỳ cho sản phẩm khác). Không thay bộ số đã lưu. JavaScript tính điểm = 0,6 × số lần trong 10 kỳ / 10 + 0,4 × số lần trong 30 kỳ / 30. Xếp giảm dần, hòa thì ưu tiên lần xuất hiện mới hơn rồi số nhỏ hơn. Chấm riêng số đặc biệt, Max 3D dùng hai bộ ba đặc biệt, Bingo18 đếm cả mặt lặp và chọn ba mặt khác nhau. Các kỳ trong một lô dùng chung bộ số. Đây là giả thuyết thử nghiệm, không chứng minh lợi thế dự báo.
 
 Commit đầu công bố bộ số trong data/eplus.json. Sau khi push thành công, runner ghi thời điểm xác nhận và SHA bằng commit thứ hai. Trang liên kết đến bản công bố gốc. Kho giữ khoảng 100 kỳ đã qua và các kỳ tương lai, các phiên bản cũ vẫn có trong Git. Nếu thiếu lịch, push lỗi hoặc quá giờ, có thể không có dự đoán hợp lệ.
 

@@ -96,7 +96,7 @@ try {
       await page.locator('nav a[href="' + routeFor(game, view).path + '"]').click();
       await page.waitForSelector({analysis: '.matrix-grid', history: '.draw', data: '.download'}[view]);
       if (view === 'history') {
-        const summary = page.locator('.eplus summary');
+        const summary = page.locator('.eplus .scores summary');
         if (await summary.count()) {
           await summary.click();
           assert.ok(await page.locator('.eplus article').count() > 0);

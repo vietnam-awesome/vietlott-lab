@@ -409,12 +409,18 @@ function Forecast({game, recent, ledger, next}) {
         <>
           <p>Kỳ #{next.id} · Dự kiến quay {next.stamp} (VN)</p>
           <Results game={game} values={record.picks} />
-          <p>{proof(record)}</p>
+          <p>Tính từ 30 kỳ đến #{record.through} · {proof(record)}</p>
         </>
       ) : <p>{!next ? 'Đang chờ lịch quay được xác nhận.' : next.at <= now
         ? 'Đã đến giờ quay. Đang chờ kết quả.' : 'Chưa có dự đoán được xác nhận cho kỳ #' + next.id + '.'}</p>}
-      <p>Bộ số ngẫu nhiên để tham khảo. Chỉ chấm dự đoán đã công bố trước giờ quay.</p>
-      {!rows.length ? <p>Chưa có kỳ đủ điều kiện đối chiếu.</p> : <details>
+      <p>Chỉ chấm dự đoán đã công bố trước giờ quay. Tần suất cũ không làm tăng xác suất trúng.</p>
+      <details>
+        <summary>Công thức ePlus</summary>
+        <p>Điểm = 60% × số lần xuất hiện trong 10 kỳ / 10 + 40% × số lần xuất hiện trong 30 kỳ / 30.</p>
+        <p>Chọn các số có điểm cao nhất. Nếu bằng điểm, ưu tiên số xuất hiện gần hơn rồi đến số nhỏ hơn.
+          Số đặc biệt tính riêng. Các kỳ chốt cùng đợt dùng chung bộ số.</p>
+      </details>
+      {!rows.length ? <p>Chưa có kỳ đủ điều kiện đối chiếu.</p> : <details className="scores">
         <summary>
           Đã chấm {rows.length}/{Math.min(30, recent.length)} kỳ gần nhất · Trùng {hits}/{total} {unit} ({(100 * hits / total).toLocaleString('vi-VN', {maximumFractionDigits: 2})}%)
         </summary>

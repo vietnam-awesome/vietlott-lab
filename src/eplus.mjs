@@ -1,24 +1,32 @@
-// Version 1. Keep picks reproducible across browsers and archive refreshes.
-export function predict(game, id) {
-  let state = 2166136261;
-  for (const c of 'eplus-v1/' + game + '/' + Number(id))
-    state = Math.imul(state ^ c.charCodeAt(0), 16777619);
-  function index(size) {
-    state = (state + 0x6d2b79f5) | 0;
-    let x = Math.imul(state ^ (state >>> 15), state | 1);
-    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
-    return Math.floor(((x ^ (x >>> 14)) >>> 0) / 4294967296 * size);
+// ePlus v2. Input is a snapshot of completed draws, newest first.
+export function predict(game, id, history) {
+  const draws = history.slice(0, 30);
+  if (draws.length !== 30 || draws.some((d, i) => !(Number(d.id) < Number(i ? draws[i-1].id : id))))
+    throw Error('Expected 30 earlier draws in descending order');
+
+  const max = game.startsWith('max');
+  const count = max ? 2 : game === 'bingo18' ? 3 : game === 'keno' ? 20 : game === 'lotto535' ? 5 : 6;
+  const size = max ? 1000 : {power655:55, mega645:45, lotto535:35, bingo18:6, keno:80}[game];
+  function rank(limit, select) {
+    const points = Array(limit + 1).fill(0);
+    const last = Array(limit + 1).fill(Infinity);
+    for (const [i, draw] of draws.entries()) {
+      for (const value of select(draw.values)) {
+        const n = Number(value);
+        // 150 * (0.6 * F10/10 + 0.4 * F30/30)
+        points[n] += i < 10 ? 11 : 2;
+        last[n] = Math.min(last[n], i);
+      }
+    }
+    return Array.from({length:limit}, (_, i) => max ? i : i + 1)
+      .sort((a,b) => points[b] - points[a] || last[a] - last[b] || a - b);
   }
-  if (game === 'bingo18') return Array.from({length: 3}, () => index(6) + 1);
-  if (game.startsWith('max'))
-    return Array.from({length: 2}, () => String(index(1000)).padStart(3, '0'));
-  const size = {power655: 55, mega645: 45, lotto535: 35, keno: 80}[game];
-  const pool = Array.from({length: size}, (_, i) => i + 1);
-  const count = game === 'keno' ? 20 : game === 'lotto535' ? 5 : 6;
-  const picks = Array.from({length: count}, () => pool.splice(index(pool.length), 1)[0]);
-  picks.sort((a, b) => a - b);
-  if (game === 'power655') picks.push(pool[index(pool.length)]);
-  if (game === 'lotto535') picks.push(index(12) + 1);
+  const picks = rank(size, values => values.slice(0, count)).slice(0, count).sort((a,b) => a - b);
+  if (max) return picks.map(n => String(n).padStart(3, '0'));
+  if (game === 'power655' || game === 'lotto535') {
+    const bonus = rank(game === 'power655' ? 55 : 12, values => [values[count]]);
+    picks.push(bonus.find(n => game === 'lotto535' || !picks.includes(n)));
+  }
   return picks;
 }
 
@@ -37,15 +45,16 @@ export function compare(game, picks, values) {
 }
 
 // Only the publisher generates picks. Never regenerate missing entries when scoring.
-export function prepare(game, next, ledger, now) {
+export function prepare(game, next, ledger, now, history) {
   if (!next || !Number.isFinite(next.at) || next.at <= now + 60000) return [];
   const fast = game === 'keno' || game === 'bingo18';
   const rows = [];
+  const picks = predict(game, next.id, history);
   const first = Number(next.id);
-  for (let i = 0; i < (fast ? 800 : 8); i++) {
+  for (let i = 0; i < (fast ? 400 : game === 'lotto535' ? 2 : 1); i++) {
     const id = String(first + i).padStart(next.id.length, '0');
     if (ledger[id]) continue;
-    rows.push({id, picks: predict(game, id), earliest: next.at});
+    rows.push({id, picks, earliest: next.at, model: 'weighted-10-30', through: history[0].id});
   }
   return rows;
 }

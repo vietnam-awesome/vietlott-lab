@@ -3,11 +3,19 @@ import assert from 'node:assert/strict';
 import {predict, compare, prepare, scored} from '../src/eplus.mjs';
 import {games} from '../src/catalog.js';
 
+function sample(game) {
+  return Array.from({length:30}, (_, i) => ({
+    id: String(100 - i).padStart(5, '0'),
+    values: game.startsWith('max') ? ['000', '007'] : game === 'bingo18' ? [1,1,3] :
+      Array.from({length:20}, (_, j) => j + 1),
+  }));
+}
+
 for (const game of Object.keys(games)) {
   test(game + ' reproducible picks and valid domains', () => {
-    for (let id = 1; id <= 500; id++) {
-      const p = predict(game, String(id).padStart(6, '0'));
-      assert.deepEqual(p, predict(game, id));
+    for (let id = 101; id <= 105; id++) {
+      const p = predict(game, String(id).padStart(6, '0'), sample(game));
+      assert.deepEqual(p, predict(game, id, sample(game)));
       const result = compare(game, p, p);
       assert.equal(result.hits, result.count);
       if (game.startsWith('max')) {
@@ -39,9 +47,9 @@ test('freeze forecasts before the draw and score stored picks only', () => {
   const next = {id, at};
   assert.deepEqual(prepare('mega645', next, {}, at), []);
   assert.deepEqual(prepare('mega645', null, {}, at), []);
-  const [row] = prepare('mega645', next, {}, at - 120000);
+  const [row] = prepare('mega645', next, {}, at - 120000, sample('mega645'));
   const book = {[id]: row};
-  assert.ok(!prepare('mega645', next, book, at - 90000).some(r => r.id === id));
+  assert.ok(!prepare('mega645', next, book, at - 90000, sample('mega645')).some(r => r.id === id));
   const draw = {id, date:'2026-12-30', time:'18:00', values:[1,2,3,4,5,6]};
   const check = () => scored('mega645', [draw], book);
   assert.deepEqual(scored('mega645', [draw], {}), []);
@@ -58,4 +66,13 @@ test('freeze forecasts before the draw and score stored picks only', () => {
   assert.deepEqual(check(), []);
   row.published = at - 86400000;
   assert.equal(check().length, 1);
+});
+
+test('recent frequency changes ranking and future results cannot enter the window', () => {
+  const history = sample('mega645');
+  for (const [i,d] of history.entries()) d.values = [1,2,3,4,5,i < 10 ? 45 : 6];
+  assert.deepEqual(predict('mega645', 101, history), [1,2,3,4,5,45]);
+  assert.throws(() => predict('mega645', 100, history));
+  assert.throws(() => predict('mega645', 101, history.slice(1)));
+  assert.deepEqual(predict('max3d', 101, sample('max3d')), ['000','007']);
 });
