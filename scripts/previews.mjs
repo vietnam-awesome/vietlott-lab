@@ -21,6 +21,7 @@ export async function markPreview(dir) {
 }
 
 async function publish() {
+  const deployed = [];
   const repo = process.env.GITHUB_REPOSITORY;
   const api = path => JSON.parse(execFileSync('gh', ['api', 'repos/' + repo + '/' + path],
     {encoding:'utf8', maxBuffer: 32 * 1024 * 1024}));
@@ -38,11 +39,13 @@ async function publish() {
       // Only consume the static build. Never run a PR's scripts in this workflow.
       execFileSync('gh', ['run','download',String(run.id),'--repo',repo,'--name',name,'--dir',dir]);
       await markPreview(dir);
+      deployed.push({number: pr.number, sha: pr.head.sha});
       await appendFile(process.env.GITHUB_STEP_SUMMARY,
         '[Preview #' + pr.number + '](https://vietlott.eplus.dev/' + dir.slice(5) + '/)\n\n');
     }
     if (pulls.length < 100) break;
   }
+  await writeFile(process.env.PREVIEW_MANIFEST, JSON.stringify(deployed));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await publish();
