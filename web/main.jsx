@@ -25,7 +25,7 @@ import {mergeRecent} from './live.js';
 import {useUpdates, Updates, Skeleton} from './Updates.jsx';
 import {Insights, loadInsights} from './Insights.jsx';
 import {Switch, Tabs} from './beui/Controls.jsx';
-import {certified, scored} from '../src/eplus.mjs';
+import {forecastFor, scored} from '../src/eplus.mjs';
 import {rank, gapBand} from '../statistics.mjs';
 import {repo, games} from '../src/catalog.js';
 import {analyses, sections, routeFor} from '../src/routes.js';
@@ -443,8 +443,7 @@ function Forecast({game, recent, ledger, next}) {
     const timer = setTimeout(() => setNow(Date.now()), Math.max(0, next.at - Date.now()));
     return () => clearTimeout(timer);
   }, [next?.at]);
-  const record = next && ledger[next.id];
-  const ready = next && next.at > now && certified(record, next.at);
+  const forecast = forecastFor(game, recent, ledger, next);
   const rows = scored(game, recent, ledger);
   function proof(row) {
     return <a href={repo + '/blob/' + row.commit + '/data/eplus.json'}>
@@ -462,18 +461,20 @@ function Forecast({game, recent, ledger, next}) {
   }
   return (
     <section className="panel eplus">
-      <h2>Dự đoán ePlus</h2>
-      {ready ? (
+      <h2>Dự đoán ePlus{forecast && ' · Kỳ #' + forecast.id}</h2>
+      {forecast ? (
         <>
-          <p>Kỳ #{next.id} · Dự kiến quay {next.stamp} (VN)</p>
-          <Results game={game} values={record.picks} />
-          <p>Tính từ 30 kỳ đến #{record.through} · {proof(record)}</p>
+          <Results game={game} values={forecast.picks} />
+          <p>{forecast.record ? proof(forecast.record) : 'Tạm tính · Chưa chốt'} · 30 kỳ đến #{forecast.through}</p>
+          {forecast.schedule ? (
+            <p>{forecast.schedule.at > now ? 'Dự kiến quay ' + forecast.schedule.stamp + ' (VN)' :
+              'Đã đến giờ quay · Giữ bộ số đến khi có kết quả.'}</p>
+          ) : <p>Mã kỳ suy ra từ kết quả gần nhất trong dữ liệu hiện có.</p>}
         </>
-      ) : <p>{!next ? 'Đang chờ lịch quay được xác nhận.' : next.at <= now
-        ? 'Đã đến giờ quay. Đang chờ kết quả.' : 'Chưa có dự đoán được xác nhận cho kỳ #' + next.id + '.'}</p>}
-      <p>Chỉ chấm dự đoán đã công bố trước giờ quay. Tần suất cũ không làm tăng xác suất trúng.</p>
+      ) : <p>Cần đủ 30 kỳ để tính bộ số.</p>}
       <details>
         <summary>Công thức ePlus</summary>
+        <p>Chỉ chấm dự đoán đã công bố trước giờ quay. Tần suất cũ không làm tăng xác suất trúng.</p>
         <p>Điểm = 60% × số lần xuất hiện trong 10 kỳ / 10 + 40% × số lần xuất hiện trong 30 kỳ / 30.</p>
         <p>Chọn các số có điểm cao nhất. Nếu bằng điểm, ưu tiên số xuất hiện gần hơn rồi đến số nhỏ hơn.
           Số đặc biệt tính riêng. Các kỳ chốt cùng đợt dùng chung bộ số.</p>
@@ -507,7 +508,6 @@ function DrawHistory({game, data, live}) {
   const gaps = Number(recent[0].id) - Number(recent.at(-1).id) + 1 - recent.length;
   return (
     <>
-      <Forecast game={game} recent={recent} ledger={data.forecasts ?? {}} next={live.result?.next} />
       {p && (
         <section className="panel">
           <h2>
@@ -681,6 +681,10 @@ function Dashboard({heading, game, data, view, section, auto, setAuto, refresh})
   return (
     <div data-game={game}>
       <Overview heading={heading} game={game} data={data} live={live} />
+      {(view === 'history' || (view === 'analysis' && section === 0)) && (
+        <Forecast game={game} recent={live.result?.recent ?? data.recent}
+          ledger={data.forecasts ?? {}} next={live.result?.next} />
+      )}
       {view === 'analysis' ? (
         <Analysis game={game} data={data} view={section} />
       ) : view === 'history' ? (

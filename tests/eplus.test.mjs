@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {predict, compare, prepare, scored} from '../src/eplus.mjs';
+import {forecastFor, predict, compare, prepare, scored} from '../src/eplus.mjs';
 import {games} from '../src/catalog.js';
 
 function sample(game) {
@@ -75,4 +75,19 @@ test('recent frequency changes ranking and future results cannot enter the windo
   assert.throws(() => predict('mega645', 100, history));
   assert.throws(() => predict('mega645', 101, history.slice(1)));
   assert.deepEqual(predict('max3d', 101, sample('max3d')), ['000','007']);
+});
+
+test('show picks without a schedule, retain published picks, and advance only on results', () => {
+  const history = sample('mega645');
+  const first = forecastFor('mega645', history);
+  assert.equal(first.id, '00101');
+  assert.equal(first.picks.length, 6);
+  assert.deepEqual(scored('mega645', history, {}), []);
+  const record = {picks:[5,6,7,8,9,10], commit:'b'.repeat(40), published:1, earliest:2, through:'00100'};
+  const ledger = {'00101':record};
+  assert.equal(forecastFor('mega645', history, ledger).record, record);
+  assert.equal(forecastFor('mega645', history, ledger, {id:'00101',at:2}).picks, record.picks);
+  history.unshift({id:'00101', values:record.picks});
+  assert.equal(forecastFor('mega645', history, ledger).id, '00102');
+  assert.equal(forecastFor('mega645', history.slice(0, 1)), null);
 });

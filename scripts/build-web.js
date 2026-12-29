@@ -38,10 +38,10 @@ for (const name of [...Object.keys(report), ...Object.keys(products)]) {
     await writeFile('dist/data/' + name + '.csv', csv(name, draws));
   }
   const summary = {...analyze(name, draws), source, test: game?.test};
-  summaries[name] = summary;
+  summaries[name] = {...summary, forecasts: forecasts[name] ?? {}};
   details[name] = insights(name, draws, summary.windows);
   await writeFile('dist/data/insights-' + name + '.json', JSON.stringify(details[name]));
-  await writeFile('dist/data/' + name + '.json', JSON.stringify({...summary, forecasts: forecasts[name] ?? {}}));
+  await writeFile('dist/data/' + name + '.json', JSON.stringify(summaries[name]));
   console.log(name, draws.length, 'draws, missing IDs within range:', summary.missing);
 }
 

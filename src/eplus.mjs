@@ -44,7 +44,18 @@ export function compare(game, picks, values) {
   return {hits, count, bonus: extra ? Number(picks[count]) === Number(values[count]) : null};
 }
 
-// Only the publisher generates picks. Never regenerate missing entries when scoring.
+// Display can use a provisional calculation. Scoring only reads the published ledger.
+export function forecastFor(game, recent, ledger = {}, next) {
+  const through = recent[0].id;
+  const id = String(Number(through) + 1).padStart(through.length, '0');
+  const schedule = next?.id === id ? next : null;
+  const record = ledger[id];
+  if (certified(record, schedule?.at ?? Infinity))
+    return {id, schedule, record, picks: record.picks, through: record.through};
+  if (recent.length < 30) return null;
+  return {id, schedule, through, picks: predict(game, id, recent)};
+}
+
 export function prepare(game, next, ledger, now, history) {
   if (!next || !Number.isFinite(next.at) || next.at <= now + 60000) return [];
   const fast = game === 'keno' || game === 'bingo18';

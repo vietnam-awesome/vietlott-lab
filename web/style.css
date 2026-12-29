@@ -1050,3 +1050,11 @@ footer span {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
+
+.eplus { margin-bottom: 16px; }
+.eplus .balls { margin: 16px 0; }
+.eplus .balls:not(.keno, .max3d, .max3dpro) { gap: clamp(4px, 1.4vw, 12px); }
+@media (max-width: 570px) {
+  .eplus .balls:not(.keno, .max3d, .max3dpro) b { width: 8.5vw; font-size: 14px; }
+  .eplus .balls.max3d b, .eplus .balls.max3dpro b { width: 64px; }
+}
