@@ -22,7 +22,17 @@ const equal = (a, b) => a.date === b.date && a.values.join() === b.values.join()
 
 // Only accept complete official draws. The next draw time is advisory, never a result.
 export function readLive(game, feed, now = Date.now()) {
-  if (feed.schemaVersion !== 2 || feed.sync?.state !== 'ok') throw Error('Unconfirmed feed');
+  if (feed.schemaVersion !== 2) throw Error('Unconfirmed feed');
+  // During publication next_ky may already refer to the following draw.
+  // Keep waiting for sync.ky and ignore the unconfirmed payload entirely.
+  if (
+    feed.sync?.state === 'waiting' &&
+    typeof feed.sync.ky === 'string' &&
+    (products[game]?.fast ? /^\d{7}$/ : /^\d{5}$/).test(feed.sync.ky)
+  ) {
+    return {drawing: true, waiting: feed.sync.ky};
+  }
+  if (feed.sync?.state !== 'ok') throw Error('Unconfirmed feed');
   if (feed.runtt === 1) return {drawing: true};
   let draws, stamps, payout;
   if (pools[game]) {
@@ -77,10 +87,26 @@ export function mergeRecent(saved, official) {
   return rows.slice(0, 30);
 }
 
-export function delayUntilCheck(game, result, now = Date.now()) {
-  if (result?.drawing) return 15000;
+// Wait for the advertised event. On long breaks, recheck the schedule
+// periodically in case Vietlott moves the draw.
+const scheduleCheck = 30 * 60_000;
+
+export function delayUntilCheck(game, result, now = Date.now(), waitingSince = now) {
   const remaining = result?.next?.at - now;
-  if (remaining <= 0) return 15000;
-  const normal = products[game]?.fast ? 30000 : 300000;
-  return Number.isFinite(remaining) ? Math.min(normal, Math.max(5000, remaining + 1500)) : normal;
+  const fast = products[game]?.fast;
+  if (result?.drawing || remaining <= 0) {
+    const elapsed = now - Math.min(waitingSince, result?.next?.at ?? now);
+    if (elapsed >= 600_000) return 60_000;
+    if (elapsed >= 120_000) return 30_000;
+    return fast ? 5_000 : 10_000;
+  }
+  if (!Number.isFinite(remaining)) return fast ? 30_000 : 300_000;
+  return Math.min(remaining, scheduleCheck);
+}
+
+export function retryDelay(game, previous, failures, now = Date.now()) {
+  const remaining = previous?.next?.at - now;
+  const base = products[game]?.fast ? 5_000 : 10_000;
+  const retry = Math.min(60_000, base * 2 ** Math.min(4, failures - 1));
+  return remaining > 0 ? Math.min(remaining, retry) : retry;
 }

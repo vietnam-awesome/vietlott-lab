@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readLive, mergeRecent, delayUntilCheck, vietnamTime, resultURL} from '../web/live.js';
+import {readLive, mergeRecent, delayUntilCheck, retryDelay, vietnamTime, resultURL} from '../web/live.js';
 
 const base = {
   schemaVersion: 2,
@@ -60,11 +60,11 @@ test('timestamps use GMT+7, polling follows the draw and rejects impossible date
   assert.equal(vietnamTime(base.live_date), now);
   assert.ok(Number.isNaN(vietnamTime('2024-02-31 18:00:00')));
   const result = readLive('mega645', {...base, kq: six}, now);
-  assert.equal(delayUntilCheck('mega645', result, now), 300000);
-  assert.equal(delayUntilCheck('keno', result, now), 30000);
-  assert.equal(delayUntilCheck('bingo18', result, result.next.at - 5000), 6500);
-  assert.equal(delayUntilCheck('mega645', result, result.next.at), 15000);
-  assert.equal(delayUntilCheck('max3d', {drawing: true}), 15000);
+  assert.equal(delayUntilCheck('mega645', result, now), 1800000);
+  assert.equal(delayUntilCheck('keno', result, now), 1800000);
+  assert.equal(delayUntilCheck('bingo18', result, result.next.at - 5000), 5000);
+  assert.equal(delayUntilCheck('mega645', result, result.next.at), 10000);
+  assert.equal(delayUntilCheck('max3d', {drawing: true}), 10000);
   assert.equal(readLive('mega645', {...base, kq: six, next_ky: '00004'}).next, null);
 });
 test('the same draw is counted once and damaged or older feeds never replace results', () => {
@@ -80,4 +80,37 @@ test('the same draw is counted once and damaged or older feeds never replace res
     () => readLive('lotto535', {...base, kq: [1, 2, 3, 4, 5, 1], recent: [repeated]}),
     /Inconsistent/,
   );
+});
+
+test('smart refresh waits until the scheduled instant, even near midnight or after an error', () => {
+  const now = vietnamTime('2026-12-31 23:56:00');
+  const next = {at: vietnamTime('2027-01-01 00:01:00')};
+  assert.equal(delayUntilCheck('keno', {next}, now), 300_000);
+  assert.equal(delayUntilCheck('power655', {next}, next.at - 200), 200);
+  assert.equal(retryDelay('power655', {next}, 3, next.at - 500), 500);
+  assert.equal(retryDelay('keno', null, 1, now), 5000);
+  assert.equal(retryDelay('keno', null, 6, now), 60000);
+  assert.equal(delayUntilCheck('keno', {next: null}, now), 30000);
+  assert.equal(delayUntilCheck('mega645', {}, now), 300000);
+});
+test('late results and a prolonged draw back off instead of looping at full speed', () => {
+  const start = Date.parse('2026-12-29T11:00:00Z');
+  for (const feed of [{drawing: true}, {next: {at: start}}]) {
+    assert.equal(delayUntilCheck('keno', feed, start, start), 5000);
+    assert.equal(delayUntilCheck('mega645', feed, start + 60000, start), 10000);
+    assert.equal(delayUntilCheck('keno', feed, start + 120000, start), 30000);
+    assert.equal(delayUntilCheck('power655', feed, start + 600000, start), 60000);
+  }
+});
+test('a waiting result is not an outage even when the feed advertises another draw', () => {
+  const pending = readLive('bingo18', {
+    schemaVersion: 2,
+    runtt: 0,
+    sync: {state: 'waiting', ky: '0203347'},
+    next_ky: '0203348',
+    next_date: '2026-12-29 19:36:00',
+    lastResult: {ky: '0203346', date: '2026-12-29 19:29:00', kq: ['4', '6', '2']},
+  });
+  assert.deepEqual(pending, {drawing: true, waiting: '0203347'});
+  assert.equal(delayUntilCheck('bingo18', pending), 5000);
 });

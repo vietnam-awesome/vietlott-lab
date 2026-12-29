@@ -1,4 +1,4 @@
-import {checkUpdates} from './updates.mjs';
+import {checkUpdates, checkScheduledDraw} from './updates.mjs';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {serve} from '../scripts/serve.js';
@@ -11,8 +11,13 @@ try {
     process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {channel: 'chrome'},
   );
   await checkUpdates(browser, 'http://127.0.0.1:' + server.address().port);
+  await checkScheduledDraw(browser, 'http://127.0.0.1:' + server.address().port);
   const page = await browser.newPage({reducedMotion: 'reduce'});
   const errors = [];
+  const requests = [];
+  page.on('request', (req) => {
+    if (req.url().includes('/data/insights-')) requests.push(req.url());
+  });
   await page.route('https://media.vietlott.vn/**', (route) => route.abort());
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('response', (res) => {
@@ -50,6 +55,38 @@ try {
       await page.getByLabel('Trang bộ số').selectOption('9');
       assert.equal(await grid.last().locator('b').textContent(), '999');
     }
+
+    const detailRequests = () => requests.filter((url) => url.endsWith('/insights-' + game + '.json')).length;
+    assert.equal(detailRequests(), 0);
+    for (const [i, section] of ['Xu hướng', 'Cặp số', 'Phân bố'].entries()) {
+      await page.getByRole('radio', {name: section, exact: true}).click();
+      await page.waitForSelector('[data-insight="' + (i + 1) + '"]');
+      if (i === 0) {
+        const select = page.getByLabel('Tra số', {exact: true});
+        await select.selectOption({index: 0});
+        const label = await select.locator('option').first().textContent();
+        assert.equal(await page.locator('.compare-values .number-chip').textContent(), label);
+        await page.getByLabel('Khoảng thống kê').selectOption({index: 4});
+        assert.equal(await page.locator('.compare-values .number-chip').textContent(), label);
+        const button = page.locator('.change-list button').first();
+        if (await button.count()) {
+          const choice = await button.locator('b').textContent();
+          await button.click();
+          assert.equal(await page.locator('.compare-values .number-chip').textContent(), choice);
+        }
+        await page.getByLabel('Khoảng thống kê').selectOption({index: 0});
+      }
+      if (i === 1) assert.equal(await page.locator('.repeat-stat').count(), 1);
+      if (i === 2 && game.startsWith('max')) assert.equal(await page.locator('.digit-map td').count(), 30);
+      for (const width of [320, 390, 768, 1366]) {
+        await page.setViewportSize({width, height: 900});
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        assert.ok(overflow <= 0, [game, section, width, overflow].join(' '));
+      }
+    }
+    assert.equal(detailRequests(), 1);
+    await page.getByRole('radio', {name: 'Ma trận', exact: true}).click();
+    await page.waitForSelector('.matrix-grid');
     for (const view of ['analysis', 'history', 'data']) {
       await page.locator('nav a[href^="#' + view + '/"]').click();
       await page.waitForSelector({analysis: '.matrix-grid', history: '.draw', data: '.download'}[view]);

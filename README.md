@@ -21,11 +21,26 @@ Dự án nghiên cứu độc lập của cộng đồng, không đại diện c
 
 ## Cập nhật kết quả khi mở web
 
-- Trình duyệt kiểm tra trực tiếp JSON công khai của [Vietlott](https://media.vietlott.vn/vlp-results/draws/results/keno.json) cho sản phẩm đang xem. Keno và Bingo18 được kiểm tra mỗi 30 giây, các sản phẩm khác mỗi 5 phút. Khi có lịch kỳ tiếp theo, web đặt lần kiểm tra sát giờ quay hơn. Khi đang quay hoặc chờ kết quả quá giờ dự kiến, web kiểm tra mỗi 15 giây.
+- **Theo giờ quay** bật mặc định. Trình duyệt lấy kết quả và lịch của sản phẩm đang xem từ [JSON công khai của Vietlott](https://media.vietlott.vn/vlp-results/draws/results/keno.json). Trang đặt hẹn theo mã và giờ kỳ kế tiếp. Khi còn xa giờ quay, web kiểm tra thay đổi lịch sau tối đa 30 phút. Nếu thiếu lịch hợp lệ, Keno và Bingo18 kiểm tra sau 30 giây, các trò còn lại sau 5 phút.
+- Đến giờ quay, web tự lấy kết quả mà vẫn giữ trang, sản phẩm và bộ lọc. Nếu nguồn vẫn trả về kỳ trước hoặc đang quay, web giữ kỳ đã xác nhận và kiểm tra lại sau 5 giây cho Keno và Bingo18, 10 giây cho các trò còn lại. Sau 2 phút chờ, khoảng cách tăng lên 30 giây. Sau 10 phút, web kiểm tra mỗi phút. Khi có kết quả, lịch mới thay thế lịch cũ.
 - Giờ quay và đồng hồ đếm ngược dùng giờ Việt Nam (UTC+7). Đồng hồ phụ thuộc vào giờ thiết bị và lịch do nguồn cung cấp. Khi hết giờ, web đợi nguồn xác nhận. Thời điểm kiểm tra là thời điểm trình duyệt nhận kết quả. Nguồn có thể cập nhật trễ.
-- **Tự động** tạm dừng hoặc bật lại việc kiểm tra trong phiên xem. Tab ẩn tự ngưng gửi yêu cầu. **Làm mới** kiểm tra ngay cả khi đã tạm dừng. Nếu nguồn bị lỗi hoặc dữ liệu mâu thuẫn, web giữ kết quả đã xác nhận và hiển thị cảnh báo. Chế độ tự động thử lại sau một phút.
-- Kết quả và 30 bản ghi gần đây được ghép theo mã kỳ trong bộ nhớ. Tìm mã kỳ hoặc ngày trong mục **Lịch sử**. Thống kê, kiểm chứng và CSV dùng kho đã đối chiếu. Nếu kỳ mới hơn kho, web hiển thị cả hai mốc. Kết quả đang quay dở không được tính.
-- Khi tải dữ liệu lần đầu, web hiển thị khung chờ. Khi làm mới, kết quả hiện có vẫn hiển thị. [Xem khung chờ](docs/skeleton.webp) · [Xem kết quả trên điện thoại](docs/updates.webp)
+- Bấm **Theo giờ quay** để tạm dừng, bấm **Đã tạm dừng** để bật lại. **Làm mới** vẫn hoạt động khi đã tạm dừng. Khi tab bị ẩn hoặc mất mạng, web ngưng gọi nguồn và kiểm tra lại lúc quay về nếu chế độ tự động đang bật. Nếu yêu cầu thất bại hoặc dữ liệu mâu thuẫn, kết quả đã xác nhận được giữ nguyên. Khoảng cách thử lại tăng dần đến một phút, luôn ưu tiên giờ quay sắp tới.
+- Kết quả và 30 bản ghi gần đây được ghép theo mã kỳ trong bộ nhớ. Tìm mã kỳ hoặc ngày trong mục **Lịch sử**. Thống kê, kiểm chứng và CSV dùng kho đã đối chiếu. Nếu kỳ mới hơn kho, web hiển thị cả hai mốc. Khi đang bật tự động và tab hiển thị, web kiểm tra bản thống kê đã xuất bản mỗi 15 phút trong thời gian kho còn chậm hơn kết quả. Khi có bản mới phù hợp, web cập nhật ngay trong trang. Việc kiểm tra này không kích hoạt GitHub Actions. Kết quả đang quay dở không được tính.
+- Khi tải dữ liệu lần đầu, web hiển thị khung chờ. Khi làm mới, kết quả hiện có vẫn hiển thị. [Xem khung chờ](docs/skeleton.webp) · [Xem kết quả trên điện thoại](docs/updates.webp) · [Tự cập nhật kỳ Bingo18](docs/scheduled-update.webp)
+
+## So sánh và phân tích theo sản phẩm
+
+Trong **Phân tích**, chuyển giữa Ma trận, Xu hướng, Cặp số và Phân bố. Chọn sản phẩm, khoảng thống kê và nhóm kết quả. Các mục dùng kỳ cuối ghi trong kho. Khi có kết quả trực tiếp mới hơn, trang ghi rõ hai mốc. Mỗi sản phẩm chỉ tải thêm một tệp JSON khi mở phân tích mở rộng.
+
+- **Xu hướng** so sánh số lần xuất hiện ở hai giai đoạn liền kề, cùng số bản ghi và không chồng lấn. Chọn một số trong danh sách hoặc bấm vào bảng tăng, giảm để xem hai khoảng mã kỳ và chênh lệch. Với toàn bộ lịch sử hoặc khi thiếu kỳ cho hai khoảng, dùng nửa đầu và nửa cuối. Nếu số bản ghi là số lẻ, bỏ một bản ghi chính giữa.
+- **Cặp số** đếm số kỳ có hai giá trị khác nhau cùng xuất hiện. Không phân biệt thứ tự và không đếm lại cùng cặp trong một kỳ. Các nhóm chỉ có một giá trị mỗi kỳ (số đặc biệt Lotto và tổng Bingo18) hiển thị chuyển tiếp có thứ tự từ kỳ trước sang kỳ sau. Bảng lặp lại đếm số giá trị khác nhau cùng có mặt ở hai kỳ. Chỉ so sánh hai mã liên tiếp, bỏ qua chỗ thiếu mã.
+- **Phân bố** cho biết tổng và số lượng chẵn, lẻ mỗi kỳ. Các khoảng tổng chứa cả hai đầu mút. Với Bingo18 có thêm thống kê các mặt giống nhau. Max 3D và Max 3D Pro hiển thị tần suất từng chữ số ở hàng trăm, chục, đơn vị và số bộ có chữ số lặp, tính cả số 0 đứng đầu.
+
+Ví dụ về đường dẫn chia sẻ gồm `#analysis/power655/trends`, `#analysis/keno/pairs` và `#analysis/max3d/distribution`. Đường dẫn lưu sản phẩm và mục phân tích. Bộ lọc khác dùng giá trị mặc định khi mở trang mới.
+
+[Xem so sánh tần suất](docs/trends.webp) · [Xem cặp số trên điện thoại](docs/pairs.webp) · [Xem phân bố Max 3D](docs/distribution.webp)
+
+Các bảng mô tả những kỳ đã ghi nhận. Chênh lệch có thể do dao động ngẫu nhiên hoặc lịch sử thiếu kỳ. Xếp hạng không dự đoán kết quả lần quay tiếp theo.
 
 ## Khám phá trên dashboard
 
@@ -83,6 +98,7 @@ Quy trình tham khảo [arcade-crawler](https://github.com/hoangsvit/arcade-craw
 - [src/sync.js](src/sync.js) và [src/products.js](src/products.js) xử lý năm sản phẩm còn lại. Chỉ hai JSONL lớn của Keno và Bingo18 được phép đến 64 MB.
 - [src/results.js](src/results.js) kiểm tra kết quả và giải thưởng cho cả crawler lẫn trình duyệt. [src/extractors.js](src/extractors.js) đọc HTML Power và Mega. [web/live.js](web/live.js) kiểm tra thời gian, đối chiếu và ghép các kỳ mới.
 - [src/draws.js](src/draws.js) kiểm tra ngày theo giờ Việt Nam, mã kỳ, nguồn dự phòng và tính nhất quán với lịch sử.
+- [src/insights.js](src/insights.js) tính các nhóm thống kê bổ sung khi build. [web/Insights.jsx](web/Insights.jsx) kiểm tra mã kỳ cuối và kích thước các khoảng trước khi hiển thị.
 - [src/research.js](src/research.js) tạo các cửa sổ thống kê và kiểm chứng theo thứ tự thời gian. Bộ kiểm thử so khớp mọi cửa sổ của Power và Mega với thống kê của web.
 
 ## Phương pháp

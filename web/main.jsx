@@ -18,7 +18,9 @@ import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/700.css';
 import './style.css';
+import {mergeRecent} from './live.js';
 import {useUpdates, Updates, Skeleton} from './Updates.jsx';
+import {Insights} from './Insights.jsx';
 import {Switch, Tabs} from './beui/Controls.jsx';
 import {rank, gapBand} from '../statistics.mjs';
 
@@ -37,6 +39,7 @@ const views = {
   history: ['Lịch sử', History],
   data: ['Dữ liệu', Database],
 };
+const analyses = ['matrix', 'trends', 'pairs', 'distribution'];
 const cache = new Map();
 const fmt = (n) => n.toLocaleString('vi-VN');
 const date = (s) => (s ? s.split('-').reverse().join('/') : 'Chưa xuất hiện');
@@ -117,8 +120,9 @@ function Overview({game, data, live}) {
   );
 }
 
-function Analysis({game, data}) {
+function Analysis({game, data, view}) {
   const [mode, setMode] = useState(0);
+
   const [metric, setMetric] = useState(0);
   const [period, setPeriod] = useState(
     Math.max(
@@ -155,17 +159,29 @@ function Analysis({game, data}) {
   }
   return (
     <>
-      <div className="toolbar">
+      <div className="insight-nav">
         <Tabs
-          label="Chỉ số"
-          items={['Tần suất', 'Ngày vắng', 'Kỳ vắng']}
-          value={metric}
+          label="Loại phân tích"
+          items={['Ma trận', 'Xu hướng', 'Cặp số', 'Phân bố']}
+          value={view}
           onChange={(i) => {
-            setMetric(i);
-            select(null);
-            setPage(0);
+            location.hash = 'analysis/' + game + (i ? '/' + analyses[i] : '');
           }}
         />
+      </div>
+      <div className="toolbar">
+        {view === 0 && (
+          <Tabs
+            label="Chỉ số"
+            items={['Tần suất', 'Ngày vắng', 'Kỳ vắng']}
+            value={metric}
+            onChange={(i) => {
+              setMetric(i);
+              select(null);
+              setPage(0);
+            }}
+          />
+        )}
         {game === 'power655' ? (
           <Switch checked={!!mode} onCheckedChange={(v) => changeMode(+v)} label="Tính cả số đặc biệt" />
         ) : (
@@ -184,130 +200,161 @@ function Analysis({game, data}) {
           onChange={(e) => {
             setPeriod(+e.target.value);
             setPage(0);
-            select(null);
+            if (view !== 1) select(null);
           }}
         >
           {data.windows.map(({size}, i) => (
             <option key={size} value={i}>
-              {i === data.windows.length - 1 ? 'Tất cả' : fmt(size) + ' kỳ gần nhất'}
+              {view === 1 && 2 * size > data.windows.at(-1).size
+                ? i === data.windows.length - 1
+                  ? 'Hai nửa lịch sử'
+                  : fmt(size) + ' kỳ (thiếu dữ liệu)'
+                : i === data.windows.length - 1
+                  ? 'Tất cả'
+                  : fmt(size) + ' kỳ gần nhất'}
             </option>
           ))}
         </select>
       </div>
-      <div className="panels">
-        <section className="panel matrix">
-          <div className="heading">
-            <h2>
-              <Grid2X2 />
-              Ma trận số
-            </h2>
-            <select
-              aria-label="Sắp xếp"
-              value={order}
-              onChange={(e) => {
-                setOrder(e.target.value);
-                setPage(0);
-              }}
-            >
-              <option value="number">Theo bộ số</option>
-              <option value="count">Tần suất cao</option>
-              <option value="days">Vắng nhiều ngày</option>
-              <option value="skipped">Vắng nhiều kỳ</option>
-            </select>
-          </div>
-          <p className="subtitle">
-            {metric
-              ? 'Tính đến kỳ #' + data.recent[0].id
-              : fmt(active.size) + ' kỳ  ·  ' + date(active.start) + ' – ' + date(data.recent[0].date)}
-          </p>
-          {max && (
-            <select aria-label="Trang bộ số" value={page} onChange={(e) => setPage(+e.target.value)}>
-              {Array.from({length: 10}, (_, i) => (
-                <option key={i} value={i}>
-                  {order === 'number' ? label(i * 100) + ' – ' + label(i * 100 + 99) : 'Trang ' + (i + 1)}
-                </option>
-              ))}
-            </select>
-          )}
-          <div
-            className="matrix-grid"
-            style={{'--cols': {55: 11, 45: 9, 35: 7, 16: 8, 12: 6, 6: 6}[rows.length] ?? 10}}
-          >
-            {ordered.slice(page * 100, page * 100 + 100).map((r) => (
-              <button
-                className={level(r)}
-                key={r.number}
-                aria-pressed={r === focus}
-                title={date(r.date)}
-                onClick={() => pick(r)}
+      {view !== 0 ? (
+        <Insights
+          key={data.recent[0].id}
+          view={view}
+          game={game}
+          data={data}
+          mode={mode}
+          period={period}
+          rows={rows}
+          label={label}
+          focus={focus}
+          pick={pick}
+        />
+      ) : (
+        <div className="panels">
+          <section className="panel matrix">
+            <div className="heading">
+              <h2>
+                <Grid2X2 />
+                Ma trận số
+              </h2>
+              <select
+                aria-label="Sắp xếp"
+                value={order}
+                onChange={(e) => {
+                  setOrder(e.target.value);
+                  setPage(0);
+                }}
               >
-                <b>{label(r.number)}</b>
-                <small>{r[key] === null ? '—' : fmt(r[key])}</small>
-              </button>
-            ))}
-          </div>
-          <div className="legend">
-            {key === 'days' ? (
-              <>
-                0 ngày <i className="now" /> 1–14 <i className="short" />
-                15–29 <i className="medium" /> ≥30 <i className="long" />
-              </>
-            ) : (
-              <>
-                {key === 'count' ? 'Ít lần' : 'Ít kỳ'}{' '}
-                {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <i key={i} className={'c' + i} />
-                ))}{' '}
-                {key === 'count' ? 'Nhiều lần' : 'Nhiều kỳ'}
-              </>
+                <option value="number">Theo bộ số</option>
+                <option value="count">Tần suất cao</option>
+                <option value="days">Vắng nhiều ngày</option>
+                <option value="skipped">Vắng nhiều kỳ</option>
+              </select>
+            </div>
+            <p className="subtitle">
+              {metric
+                ? 'Tính đến kỳ #' + data.recent[0].id
+                : fmt(active.size) + ' kỳ  ·  ' + date(active.start) + ' – ' + date(data.recent[0].date)}
+            </p>
+            {max && (
+              <select aria-label="Trang bộ số" value={page} onChange={(e) => setPage(+e.target.value)}>
+                {Array.from({length: 10}, (_, i) => (
+                  <option key={i} value={i}>
+                    {order === 'number' ? label(i * 100) + ' – ' + label(i * 100 + 99) : 'Trang ' + (i + 1)}
+                  </option>
+                ))}
+              </select>
             )}
-          </div>
-          <div className="focus" aria-live="polite">
-            <strong>{label(focus.number)}</strong>
-            <div>
-              <b>
-                {fmt(focus.count)} lần trong {fmt(active.size)} kỳ
-              </b>
+            <div
+              className="matrix-grid"
+              style={{'--cols': {55: 11, 45: 9, 35: 7, 16: 8, 12: 6, 6: 6}[rows.length] ?? 10}}
+            >
+              {ordered.slice(page * 100, page * 100 + 100).map((r) => (
+                <button
+                  className={level(r)}
+                  key={r.number}
+                  aria-pressed={r === focus}
+                  title={date(r.date)}
+                  onClick={() => pick(r)}
+                >
+                  <b>{label(r.number)}</b>
+                  <small>{r[key] === null ? '—' : fmt(r[key])}</small>
+                </button>
+              ))}
+            </div>
+            <div className="legend">
+              {key === 'days' ? (
+                <>
+                  0 ngày <i className="now" /> 1–14 <i className="short" />
+                  15–29 <i className="medium" /> ≥30 <i className="long" />
+                </>
+              ) : (
+                <>
+                  {key === 'count' ? 'Ít lần' : 'Ít kỳ'}{' '}
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <i key={i} className={'c' + i} />
+                  ))}{' '}
+                  {key === 'count' ? 'Nhiều lần' : 'Nhiều kỳ'}
+                </>
+              )}
+            </div>
+            <div className="focus" aria-live="polite">
+              <strong>{label(focus.number)}</strong>
               <div>
-                {focus.date
-                  ? 'Gần nhất ' +
-                    date(focus.date) +
-                    ' · Vắng ' +
-                    fmt(focus.days) +
-                    ' ngày (' +
-                    fmt(focus.skipped) +
-                    ' kỳ)'
-                  : 'Chưa xuất hiện trong kho'}
+                <b>
+                  {fmt(focus.count)} lần trong {fmt(active.size)} kỳ
+                </b>
+                <div>
+                  {focus.date
+                    ? 'Gần nhất ' +
+                      date(focus.date) +
+                      ' · Vắng ' +
+                      fmt(focus.days) +
+                      ' ngày (' +
+                      fmt(focus.skipped) +
+                      ' kỳ)'
+                    : 'Chưa xuất hiện trong kho'}
+                </div>
               </div>
             </div>
-          </div>
-        </section>
-        <section className="panel ranking">
-          <h2>
-            {metric ? <Clock3 /> : <ChartColumnIncreasing />}Top {top.length}{' '}
-            {metric ? 'vắng lâu' : 'xuất hiện nhiều'}
-          </h2>
-          <p className="subtitle">
-            {metric ? 'Theo ' + unit + ' đã vắng' : fmt(active.size) + ' kỳ đã chọn'}
-          </p>
-          {top.map((r, i) => (
-            <button className="bar" key={r.number} onClick={() => pick(r)} title={'Gần nhất ' + date(r.date)}>
-              <small>{i + 1}</small>
-              <b>{label(r.number)}</b>
-              <span>
-                <i style={{width: (100 * r[key]) / (best || 1) + '%'}} />
-              </span>
-              <strong>{value(r)}</strong>
-            </button>
-          ))}
-        </section>
-      </div>
+          </section>
+          <section className="panel ranking">
+            <h2>
+              {metric ? <Clock3 /> : <ChartColumnIncreasing />}Top {top.length}{' '}
+              {metric ? 'vắng lâu' : 'xuất hiện nhiều'}
+            </h2>
+            <p className="subtitle">
+              {metric ? 'Theo ' + unit + ' đã vắng' : fmt(active.size) + ' kỳ đã chọn'}
+            </p>
+            {top.map((r, i) => (
+              <button
+                className="bar"
+                key={r.number}
+                onClick={() => pick(r)}
+                title={'Gần nhất ' + date(r.date)}
+              >
+                <small>{i + 1}</small>
+                <b>{label(r.number)}</b>
+                <span>
+                  <i style={{width: (100 * r[key]) / (best || 1) + '%'}} />
+                </span>
+                <strong>{value(r)}</strong>
+              </button>
+            ))}
+          </section>
+        </div>
+      )}
       <p className="note">
         <Info size={16} />
-        Ngày và kỳ vắng tính trên toàn bộ dữ liệu đã ghi nhận.
-        {game === 'bingo18' && mode === 1 && ' Mỗi mặt được đếm cả khi xuất hiện nhiều lần trong một kỳ.'}
-        {max && ' Mỗi bộ ba được đếm theo số lần xuất hiện trong nhóm giải đã chọn.'} Tần suất quá khứ không
-        dự đoán kết quả kỳ sau.
+        <span>
+          {view === 0 && 'Ngày và kỳ vắng tính trên toàn bộ dữ liệu đã ghi nhận.'}
+          {view !== 2 &&
+            game === 'bingo18' &&
+            mode === 1 &&
+            ' Mỗi mặt được đếm cả khi xuất hiện nhiều lần trong một kỳ.'}
+          {view !== 2 && max && ' Mỗi bộ ba được đếm theo số lần xuất hiện trong nhóm giải đã chọn.'} Tần suất
+          quá khứ không dự đoán kết quả kỳ sau.
+        </span>
       </p>
       {data.test && <Research test={data.test} />}
     </>
@@ -449,17 +496,77 @@ function Sources({game, data}) {
 }
 
 function route() {
-  const [view, game] = location.hash.slice(1).split('/');
-  return [Object.hasOwn(views, view) ? view : 'analysis', Object.hasOwn(games, game) ? game : 'power655'];
+  const [view, game, section] = location.hash.slice(1).split('/');
+  return [
+    Object.hasOwn(views, view) ? view : 'analysis',
+    Object.hasOwn(games, game) ? game : 'power655',
+    Math.max(0, analyses.indexOf(section)),
+  ];
 }
 
-function Dashboard({game, data, view, auto, setAuto}) {
+// The published statistics can catch up while a tab stays open. Keep filter
+// state in the mounted Analysis component and never mix two archive versions.
+function usePublishedData(game, data, live, refresh) {
+  const behind = live.result?.recent[0].id > data.recent[0].id;
+  const latest = React.useRef(live.result);
+  useEffect(() => {
+    latest.current = live.result;
+  }, [live.result]);
+  useEffect(() => {
+    if (!behind || !live.auto) return;
+    let request;
+    async function checkArchive() {
+      if (document.hidden || !navigator.onLine || request) return;
+      const controller = new AbortController();
+      request = controller;
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      try {
+        const response = await fetch('data/' + game + '.json', {
+          cache: 'no-cache',
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const candidate = await response.json();
+        const id = candidate.recent?.[0]?.id;
+        if (
+          controller.signal.aborted ||
+          !id ||
+          id <= data.recent[0].id ||
+          id > latest.current.recent[0].id ||
+          !candidate.source ||
+          candidate.windows?.length !== data.windows.length ||
+          candidate.windows.at(-1).size < data.windows.at(-1).size ||
+          candidate.series?.length !== data.series.length ||
+          candidate.series.some((s, i) => s.rows?.length !== data.series[i].rows.length)
+        )
+          return;
+        mergeRecent(data.recent, candidate.recent);
+        mergeRecent(candidate.recent, latest.current.recent);
+        cache.set(game, candidate);
+        refresh((n) => n + 1);
+      } catch {
+        // Network failures or conflicts leave the last verified archive intact.
+      } finally {
+        clearTimeout(timeout);
+        request = null;
+      }
+    }
+    const timer = setInterval(checkArchive, 15 * 60_000);
+    return () => {
+      clearInterval(timer);
+      request?.abort();
+    };
+  }, [behind, live.auto, data, game, refresh]);
+}
+
+function Dashboard({game, data, view, section, auto, setAuto, refresh}) {
   const live = useUpdates(game, data, auto, setAuto);
+  usePublishedData(game, data, live, refresh);
   return (
     <div data-game={game}>
       <Overview game={game} data={data} live={live} />
       {view === 'analysis' ? (
-        <Analysis game={game} data={data} />
+        <Analysis game={game} data={data} view={section} />
       ) : view === 'history' ? (
         <DrawHistory game={game} data={data} live={live} />
       ) : (
@@ -470,7 +577,7 @@ function Dashboard({game, data, view, auto, setAuto}) {
 }
 
 function App() {
-  const [[view, game], navigate] = useState(route);
+  const [[view, game, section], navigate] = useState(route);
   const [auto, setAuto] = useState(true);
   const [failure, setFailure] = useState(null);
   const [attempt, retry] = useState(0);
@@ -538,14 +645,27 @@ function App() {
       <main className="wrap">
         <div className="games">
           {Object.entries(games).map(([id, [label, color]]) => (
-            <a href={'#' + view + '/' + id} aria-current={game === id ? 'true' : undefined} key={id}>
+            <a
+              href={'#' + view + '/' + id + (view === 'analysis' && section ? '/' + analyses[section] : '')}
+              aria-current={game === id ? 'true' : undefined}
+              key={id}
+            >
               <i style={{background: color}} />
               {label}
             </a>
           ))}
         </div>
         {data ? (
-          <Dashboard auto={auto} setAuto={setAuto} key={game} game={game} data={data} view={view} />
+          <Dashboard
+            refresh={refresh}
+            section={section}
+            auto={auto}
+            setAuto={setAuto}
+            key={game}
+            game={game}
+            data={data}
+            view={view}
+          />
         ) : failure === game ? (
           <p className="panel unavailable" role="alert">
             Không tải được dữ liệu. <button onClick={() => retry((n) => n + 1)}>Thử lại</button>
