@@ -95,6 +95,16 @@ try {
     for (const view of ['analysis', 'history', 'data']) {
       await page.locator('nav a[href="' + routeFor(game, view).path + '"]').click();
       await page.waitForSelector({analysis: '.matrix-grid', history: '.draw', data: '.download'}[view]);
+      if (view === 'history') {
+        const summary = page.locator('.eplus .scores summary');
+        if (await summary.count()) {
+          await summary.click();
+          assert.ok(await page.locator('.eplus article').count() > 0);
+        } else {
+          assert.match(await page.locator('.eplus').innerText(), /Chưa có kỳ đủ điều kiện/);
+        }
+        assert.equal(await page.locator('.eplus .balls').count(), 0);
+      }
       for (const width of [320, 390, 768, 1366]) {
         await page.setViewportSize({width, height: 900});
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

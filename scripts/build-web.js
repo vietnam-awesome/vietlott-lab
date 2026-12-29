@@ -8,6 +8,7 @@ import {publishDiscovery} from './discovery.js';
 
 const summaries = {};
 const details = {};
+const forecasts = JSON.parse(await readFile('data/eplus.json', 'utf8'));
 const report = JSON.parse(await readFile('data/report.json', 'utf8'));
 await mkdir('dist/data', {recursive: true});
 for (const file of ['report.json', 'sources.json', 'LICENSE'])
@@ -40,7 +41,7 @@ for (const name of [...Object.keys(report), ...Object.keys(products)]) {
   summaries[name] = summary;
   details[name] = insights(name, draws, summary.windows);
   await writeFile('dist/data/insights-' + name + '.json', JSON.stringify(details[name]));
-  await writeFile('dist/data/' + name + '.json', JSON.stringify(summary));
+  await writeFile('dist/data/' + name + '.json', JSON.stringify({...summary, forecasts: forecasts[name] ?? {}}));
   console.log(name, draws.length, 'draws, missing IDs within range:', summary.missing);
 }
 

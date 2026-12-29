@@ -67,8 +67,32 @@ jobs:
           git commit -m 'data: refresh draw history and rolling analysis'
           git push origin HEAD:main
 
-  pages:
+  forecasts:
     needs: [check, refresh]
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      needs.check.result == 'success' &&
+      (needs.refresh.result == 'success' || needs.refresh.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: refresh-data
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node scripts/publish-forecasts.mjs
+
+  pages:
+    needs: [check, refresh, forecasts]
     if: >-
       always() && !cancelled() && github.ref == 'refs/heads/main' &&
       needs.check.result == 'success' &&
