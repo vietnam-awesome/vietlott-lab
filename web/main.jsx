@@ -24,6 +24,7 @@ import {mergeRecent} from './live.js';
 import {useUpdates, Updates, Skeleton} from './Updates.jsx';
 import {Insights, loadInsights} from './Insights.jsx';
 import {Switch, Tabs} from './beui/Controls.jsx';
+import {predict, compare} from '../src/eplus.mjs';
 import {rank, gapBand} from '../statistics.mjs';
 import {repo, games} from '../src/catalog.js';
 import {analyses, sections, routeFor} from '../src/routes.js';
@@ -376,6 +377,47 @@ function Research({test}) {
   );
 }
 
+function Forecast({game, recent}) {
+  const latest = recent[0].id;
+  const next = pad(Number(latest) + 1, latest.length);
+  const rows = recent.slice(0, 30).map(({id, values}) => {
+    const picks = predict(game, id);
+    return {id, values, picks, ...compare(game, picks, values)};
+  });
+  const hits = rows.reduce((sum, row) => sum + row.hits, 0);
+  const total = rows.length * rows[0].count;
+  const extra = rows[0].bonus !== null;
+  const unit = game.startsWith('max') ? 'bộ ba đặc biệt' : game === 'bingo18' ? 'mặt' : 'số chính';
+  function numbers(values) {
+    const main = values.slice(0, rows[0].count);
+    return main.map(v => pad(v, game.startsWith('max') ? 3 : game === 'bingo18' ? 1 : 2)).join(' ')
+      + (extra ? ' + ' + pad(values.at(-1)) : '');
+  }
+  return (
+    <section className="panel eplus">
+      <h2>Dự đoán ePlus · Kỳ #{next}</h2>
+      <Results game={game} values={predict(game, next)} />
+      <p>Bộ số mô phỏng theo sản phẩm và mã kỳ, không làm tăng cơ hội trúng thưởng.</p>
+      <details>
+        <summary>
+          Kiểm tra lại {rows.length} kỳ gần nhất · Trùng {hits}/{total} {unit} ({(100 * hits / total).toLocaleString('vi-VN', {maximumFractionDigits: 2})}%)
+        </summary>
+        {extra && <p>Số đặc biệt trùng {rows.filter(r => r.bonus).length}/{rows.length} kỳ.</p>}
+        <p>Các bộ số cũ được tạo lại theo cùng thuật toán, chưa được xác nhận là đã công bố trước giờ quay.
+          Mỗi số chỉ được ghép một lần, không xét thứ tự. Tỷ lệ trên tính theo số phần tử trùng, không phải tỷ lệ trúng giải.</p>
+        {rows.map(row => (
+          <article key={row.id}>
+            <strong>#{row.id} · Trùng {row.hits}/{row.count} {unit}
+              {extra && (row.bonus ? ' · Trùng số đặc biệt' : ' · Lệch số đặc biệt')}</strong>
+            <div>ePlus <b>{numbers(row.picks)}</b></div>
+            <div>Thực tế <b>{numbers(row.values)}</b></div>
+          </article>
+        ))}
+      </details>
+    </section>
+  );
+}
+
 function DrawHistory({game, data, live}) {
   const recent = live.result?.recent ?? data.recent;
   const p = live.result?.payout ?? (recent[0].id === data.recent[0].id ? data.source.prizes : undefined);
@@ -385,6 +427,7 @@ function DrawHistory({game, data, live}) {
   const gaps = Number(recent[0].id) - Number(recent.at(-1).id) + 1 - recent.length;
   return (
     <>
+      <Forecast game={game} recent={recent} />
       {p && (
         <section className="panel">
           <h2>
