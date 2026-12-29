@@ -1,3 +1,4 @@
+import {Select} from './beui/Select.jsx';
 import React, {useEffect, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {createRoot} from 'react-dom/client';
@@ -262,27 +263,18 @@ function Analysis({game, data, view}) {
             />
           )
         )}
-        <select
-          aria-label="Khoảng thống kê"
-          value={period}
-          onChange={(e) => {
-            setPeriod(+e.target.value);
+        <Select label="Khoảng thống kê" value={period}
+          onChange={index => {
+            setPeriod(index);
             setPage(0);
             if (view !== 1) select(null);
           }}
-        >
-          {data.windows.map(({size}, i) => (
-            <option key={size} value={i}>
-              {view === 1 && 2 * size > data.windows.at(-1).size
-                ? i === data.windows.length - 1
-                  ? 'Hai nửa lịch sử'
-                  : fmt(size) + ' kỳ (thiếu dữ liệu)'
-                : i === data.windows.length - 1
-                  ? 'Tất cả'
-                  : fmt(size) + ' kỳ gần nhất'}
-            </option>
-          ))}
-        </select>
+          options={data.windows.map(({size}, i) => ({
+            value: i,
+            label: view === 1 && 2 * size > data.windows.at(-1).size
+              ? i === data.windows.length - 1 ? 'Hai nửa lịch sử' : fmt(size) + ' kỳ (thiếu dữ liệu)'
+              : i === data.windows.length - 1 ? 'Tất cả' : fmt(size) + ' kỳ gần nhất',
+          }))} />
       </div>
       {view !== 0 ? (
         <Insights
@@ -305,19 +297,14 @@ function Analysis({game, data, view}) {
                 <Grid2X2 />
                 Ma trận số
               </h2>
-              <select
-                aria-label="Sắp xếp"
-                value={order}
-                onChange={(e) => {
-                  setOrder(e.target.value);
-                  setPage(0);
-                }}
-              >
-                <option value="number">Theo bộ số</option>
-                <option value="count">Tần suất cao</option>
-                <option value="days">Vắng nhiều ngày</option>
-                <option value="skipped">Vắng nhiều kỳ</option>
-              </select>
+              <Select label="Sắp xếp" value={order}
+                onChange={key => {setOrder(key); setPage(0);}}
+                options={[
+                  {value:'number', label:'Theo bộ số'},
+                  {value:'count', label:'Tần suất cao'},
+                  {value:'days', label:'Vắng nhiều ngày'},
+                  {value:'skipped', label:'Vắng nhiều kỳ'},
+                ]} />
             </div>
             <p className="subtitle">
               {metric
@@ -325,13 +312,11 @@ function Analysis({game, data, view}) {
                 : fmt(active.size) + ' kỳ  ·  ' + date(active.start) + ' – ' + date(data.recent[0].date)}
             </p>
             {max && (
-              <select aria-label="Trang bộ số" value={page} onChange={(e) => setPage(+e.target.value)}>
-                {Array.from({length: 10}, (_, i) => (
-                  <option key={i} value={i}>
-                    {order === 'number' ? label(i * 100) + ' – ' + label(i * 100 + 99) : 'Trang ' + (i + 1)}
-                  </option>
-                ))}
-              </select>
+              <Select label="Trang bộ số" value={page} onChange={setPage}
+                options={Array.from({length:10}, (_,i) => ({
+                  value:i,
+                  label:order === 'number' ? label(i * 100) + ' – ' + label(i * 100 + 99) : 'Trang ' + (i + 1),
+                }))} />
             )}
             <div
               className="matrix-grid"

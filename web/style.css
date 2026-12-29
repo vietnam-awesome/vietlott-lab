@@ -22,7 +22,7 @@ a {
   text-decoration: none;
 }
 button,
-select {
+.be-select {
   background: none;
   font: inherit;
   color: inherit;
@@ -32,7 +32,7 @@ select {
 }
 button:focus-visible,
 a:focus-visible,
-select:focus-visible,
+.be-select:focus-visible,
 summary:focus-visible {
   outline: 3px solid #e19723;
   outline-offset: 3px;
@@ -127,7 +127,7 @@ header nav a:hover {
 }
 .github,
 .games a,
-select {
+.be-select {
   border-radius: 10px;
   border: 1px solid var(--line);
   padding: 9px 15px;
@@ -325,12 +325,12 @@ h1 span:not(.page-context) {
 .switch label {
   cursor: pointer;
 }
-select {
+.be-select {
   font-size: 13px;
   padding: 10px;
   color: #434c69;
 }
-.toolbar select {
+.toolbar .be-select {
   margin-left: auto;
 }
 .panels {
@@ -357,7 +357,7 @@ h2 svg,
   width: 19px;
   flex: none;
 }
-.heading select {
+.heading .be-select {
   font-size: 12px;
   padding: 6px;
 }
@@ -724,10 +724,10 @@ footer span {
     padding: 8px 5px;
   }
   .switch,
-  .toolbar select {
+  .toolbar .be-select {
     font-size: 11px;
   }
-  .toolbar select {
+  .toolbar .be-select {
     padding: 8px 3px;
     max-width: 44%;
   }
@@ -738,7 +738,7 @@ footer span {
     font-size: 15px;
     gap: 6px;
   }
-  .heading select {
+  .heading .be-select {
     max-width: 44%;
     font-size: 11px;
   }
