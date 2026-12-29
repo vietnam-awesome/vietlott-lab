@@ -1,3 +1,4 @@
+import {routeFor} from '../src/routes.js';
 import {checkDiscovery} from './discovery.mjs';
 import {checkUpdates, checkScheduledDraw} from './updates.mjs';
 import {chromium} from 'playwright-core';
@@ -29,7 +30,7 @@ try {
   const grid = page.locator('.matrix-grid button');
   const sizes = {power655: 55, mega645: 45, lotto535: 35, keno: 80, bingo18: 16, max3d: 100, max3dpro: 100};
   for (const [game, size] of Object.entries(sizes)) {
-    await page.locator('.games a[href$="/' + game + '"]').click();
+    await page.locator('.games a[href="' + routeFor(game, 'analysis').path + '"]').click();
     await page.waitForSelector('[data-game="' + game + '"] .matrix-grid');
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await grid.count(), size);
@@ -61,8 +62,9 @@ try {
     const detailRequests = () => requests.filter((url) => url.endsWith('/insights-' + game + '.json')).length;
     assert.equal(detailRequests(), 0);
     for (const [i, section] of ['Xu hướng', 'Cặp số', 'Phân bố'].entries()) {
-      await page.getByRole('radio', {name: section, exact: true}).click();
+      await page.getByRole('link', {name: section, exact: true}).click();
       await page.waitForSelector('[data-insight="' + (i + 1) + '"]');
+      assert.equal(new URL(page.url()).pathname, '/' + routeFor(game, 'analysis', i + 1).path);
       if (i === 0) {
         const select = page.getByLabel('Tra số', {exact: true});
         await select.selectOption({index: 0});
@@ -87,24 +89,25 @@ try {
       }
     }
     assert.equal(detailRequests(), 1);
-    await page.getByRole('radio', {name: 'Ma trận', exact: true}).click();
+    await page.getByRole('link', {name: 'Ma trận', exact: true}).click();
     await page.waitForSelector('.matrix-grid');
     for (const view of ['analysis', 'history', 'data']) {
-      await page.locator('nav a[href^="#' + view + '/"]').click();
+      await page.locator('nav a[href="' + routeFor(game, view).path + '"]').click();
       await page.waitForSelector({analysis: '.matrix-grid', history: '.draw', data: '.download'}[view]);
       for (const width of [320, 390, 768, 1366]) {
         await page.setViewportSize({width, height: 900});
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         assert.ok(overflow <= 0, [game, view, width, overflow].join(' '));
       }
+      assert.equal(new URL(page.url()).pathname, '/' + routeFor(game, view).path);
       if (view === 'history') assert.equal(await page.locator('.draw').count(), 30);
       if (view === 'data') {
         assert.equal(await page.locator('.download').getAttribute('href'), 'data/' + game + '.csv');
-        const check = await page.request.head(new URL('data/' + game + '.csv', page.url()).href);
+        const check = await page.request.head(await page.locator('.download').evaluate((a) => a.href));
         assert.equal(check.status(), 200);
       }
     }
-    await page.locator('nav a[href^="#analysis/"]').click();
+    await page.locator('nav a[href="' + routeFor(game, 'analysis').path + '"]').click();
     console.log('Passed', game);
   }
   assert.deepEqual(errors, []);

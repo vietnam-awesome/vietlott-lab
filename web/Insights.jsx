@@ -312,8 +312,22 @@ function Distribution({info, game}) {
   );
 }
 
+export async function loadInsights(game, data, signal) {
+  const response = await fetch('data/insights-' + game + '.json', {signal, cache: 'no-cache'});
+  if (!response.ok) throw Error('No analysis');
+  const result = await response.json();
+  if (
+    result.latest !== data.recent[0].id ||
+    result.total !== data.windows.at(-1).size ||
+    !data.series.every((s, i) => data.windows.every((w, j) => result.series?.[i]?.[j]?.size === w.size))
+  )
+    throw Error('Snapshot mismatch');
+  if (!signal.aborted) cache.set(data, result);
+  return result;
+}
+
 export function Insights({view, game, data, mode, period, rows, focus, pick, label}) {
-  const [payload, setPayload] = useState(() => cache.get(data));
+  const [payload, setPayload] = useState(() => data.insights ?? cache.get(data));
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -321,21 +335,9 @@ export function Insights({view, game, data, mode, period, rows, focus, pick, lab
     const controller = new AbortController();
     let active = true;
     const timeout = setTimeout(() => controller.abort(), 15000);
-    fetch('data/insights-' + game + '.json', {signal: controller.signal, cache: 'no-cache'})
-      .then(async (response) => {
-        if (!response.ok) throw Error('No analysis');
-        const result = await response.json();
-        if (
-          result.latest !== data.recent[0].id ||
-          result.total !== data.windows.at(-1).size ||
-          !data.series.every((s, i) => data.windows.every((w, j) => result.series?.[i]?.[j]?.size === w.size))
-        ) {
-          throw Error('Snapshot mismatch');
-        }
-        if (active) {
-          cache.set(data, result);
-          setPayload(result);
-        }
+    loadInsights(game, data, controller.signal)
+      .then((result) => {
+        if (active) setPayload(result);
       })
       .catch(() => {
         if (active) setFailed(true);

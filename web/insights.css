@@ -5,7 +5,7 @@
   border-radius: 0;
   gap: 8px;
 }
-.insight-nav .tabs button {
+.insight-nav .tabs a {
   padding: 9px 18px 13px;
   font-size: 14px;
 }
@@ -215,7 +215,7 @@
   .insight-nav .tabs {
     gap: 0;
   }
-  .insight-nav .tabs button {
+  .insight-nav .tabs a {
     flex: 1;
     padding: 9px 2px;
     font-size: 12px;

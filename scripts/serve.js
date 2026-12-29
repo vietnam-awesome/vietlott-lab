@@ -2,10 +2,12 @@ import {fileURLToPath} from 'node:url';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 
+import {routes} from '../src/routes.js';
 import {games} from '../src/catalog.js';
 
 const pages = new Set([
   'index.html',
+  ...routes.map((r) => r.path + 'index.html'),
   'index.md',
   'llms.txt',
   'llms-full.txt',
@@ -34,7 +36,14 @@ const types = {
 export function serve(root = new URL('../dist/', import.meta.url)) {
   return createServer(async (req, res) => {
     const path = req.url.split('?')[0];
-    const name = path === '/' ? 'index.html' : path.slice(1);
+    if (
+      ['GET', 'HEAD'].includes(req.method) &&
+      routes.some((route) => path === '/' + route.path.slice(0, -1))
+    ) {
+      res.writeHead(301, {Location: path + '/'}).end();
+      return;
+    }
+    const name = path.slice(1) + (path.endsWith('/') ? 'index.html' : '');
     if (
       !['GET', 'HEAD'].includes(req.method) ||
       (!pages.has(name) && !/^(?:assets|data)\/[a-zA-Z0-9_-]+(?:\.[a-z0-9]+)?$/.test(name))

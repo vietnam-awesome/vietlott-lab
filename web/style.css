@@ -272,14 +272,15 @@ h1 span {
   padding: 4px;
   border-radius: 12px;
 }
-.tabs button {
+.tabs button, .tabs a {
+  text-align:center;
   position: relative;
   padding: 9px 16px;
   font-size: 13px;
   font-weight: 600;
   color: #616980;
 }
-.tabs button[aria-checked='true'] {
+.tabs button[aria-checked='true'], .tabs a[aria-current] {
   color: var(--violet);
 }
 .tabs span {

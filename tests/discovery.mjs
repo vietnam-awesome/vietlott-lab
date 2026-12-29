@@ -1,3 +1,5 @@
+import {routes, routeFor} from '../src/routes.js';
+import {checkPages, checkNavigation} from './pages.mjs';
 import assert from 'node:assert/strict';
 import {load} from 'cheerio';
 import {games} from '../src/catalog.js';
@@ -19,9 +21,11 @@ export async function checkDiscovery(browser, origin) {
     xml('loc')
       .toArray()
       .map((el) => xml(el).text()),
-    [site, ...products.map((d) => d.url)],
+    [site, ...products.map((d) => d.url), ...routes.map((r) => site + r.path)],
   );
   assert.ok((await get('robots.txt')).includes('Sitemap: ' + site + 'sitemap.xml'));
+  await checkPages(browser, origin, get, catalog);
+  await checkNavigation(browser, origin);
   const llms = await get('llms.txt');
   const full = await get('llms-full.txt');
   assert.ok(llms.includes(site + 'agents.md'));
@@ -66,7 +70,10 @@ export async function checkDiscovery(browser, origin) {
         continue;
       }
       assert.equal(await page.locator('a[href^="./#"]:visible').count(), 0);
-      assert.equal(await page.locator('.hero a:visible').getAttribute('href'), product.official);
+      assert.equal(
+        await page.locator('.hero a:visible').getAttribute('href'),
+        routeFor(product.key, 'history').path,
+      );
       assert.equal(await page.locator('.games a[aria-current="page"]').getAttribute('href'), path);
       const summary = JSON.parse(await get('data/' + product.key + '.json'));
       assert.deepEqual(product.lastDraw, summary.recent[0]);

@@ -1,6 +1,8 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {load} from 'cheerio';
 import {games, repo} from '../src/catalog.js';
+import {routes, routeFor} from '../src/routes.js';
+import {renderPages} from './render-pages.js';
 import {rank} from '../statistics.mjs';
 
 const reference = 'https://github.com/vietvudanh/vietlott-data';
@@ -111,6 +113,7 @@ export function describe(key, summary, base) {
     key,
     name,
     url,
+    pages: Object.fromEntries(routes.filter((r) => r.game === key).map((r) => [r.id, base + r.path])),
     markdown: base + slug + '.md',
     from: start,
     through: last.date,
@@ -154,8 +157,8 @@ export function describe(key, summary, base) {
 function dataset({data: d, description, coverage}) {
   return {
     '@type': 'Dataset',
-    '@id': d.url + '#dataset',
-    url: d.url,
+    '@id': d.pages.data + '#dataset',
+    url: d.pages.data,
     name: 'Lịch sử kết quả ' + d.name,
     description: description + ' ' + coverage,
     inLanguage: 'vi',
@@ -186,7 +189,7 @@ function setHead($, base, {title, description, url, markdown, graph}) {
   $('meta[name="description"]').attr('content', description);
   const add = (tag, attrs) => $('head').append($('<' + tag + '>').attr(attrs));
   add('link', {rel: 'canonical', href: url});
-  add('link', {rel: 'alternate', type: 'text/markdown', href: markdown});
+  if (markdown) add('link', {rel: 'alternate', type: 'text/markdown', href: markdown});
   add('link', {rel: 'describedby', type: 'text/plain', href: base + 'llms.txt'});
   add('link', {rel: 'sitemap', type: 'application/xml', href: base + 'sitemap.xml'});
   add('meta', {name: 'robots', content: 'index,follow,max-image-preview:large'});
@@ -240,7 +243,7 @@ function directory(pages) {
     <p class="subtitle">${schedule}</p>
     <div class="archive-grid">${cards}</div>
     <p class="archive-links"><a href="data/catalog.json">Danh mục JSON</a>
-    <a href="index.md">Markdown</a><a href="llms.txt">llms.txt</a><a href="agents.md">Hướng dẫn cho AI</a></p>
+    <a href="sitemap.xml">Sitemap</a><a href="index.md">Markdown</a><a href="llms.txt">llms.txt</a><a href="agents.md">Hướng dẫn cho AI</a></p>
     <noscript><p>${scope} ${caution}</p></noscript>
   </section>`;
 }
@@ -261,24 +264,25 @@ function productBody(page, pages) {
     <span><i style="width:${(100 * r.count) / ranked[0].count}%"></i></span><strong>${r.count} lần</strong></li>`,
     )
     .join('');
-  return `<header><div class="wrap">${brand}<a class="github" href="./#analysis/${d.key}">Phân tích</a></div></header>
+  return `<header><div class="wrap">${brand}<a class="github" href="${routeFor(d.key, 'analysis').path}">Phân tích</a></div></header>
   <main class="wrap archive">
     ${nav(pages)}
     <section class="hero"><div><div class="eyebrow">KỲ CUỐI TRONG KHO · ${date(d.through)}</div>
       <h1>Kết quả ${d.name} <span>#${d.lastDraw.id}</span></h1>
       <p class="archive-result">${resultHTML(recent[0].text)}</p></div>
-      <a href="./#history/${d.key}">Kiểm tra kết quả mới</a>
-      <noscript><a href="${d.official}">Xem tại Vietlott</a></noscript>
+      <a href="${routeFor(d.key, 'history').path}">Lịch sử kết quả</a>
+
     </section>
     <div class="archive-links"><a class="download" href="data/${d.key}.csv" download>Tải CSV · ${format(d.draws)} kỳ</a>
       <a href="data/${d.key}.json">Thống kê JSON</a><a href="data/insights-${d.key}.json">Phân tích JSON</a>
-      <a href="${page.slug}.md">Markdown</a></div>
+      <a href="${page.slug}.md">Markdown</a>
+      <a href="${routeFor(d.key, 'data').path}">Dữ liệu và nguồn</a></div>
     <div class="panels"><section class="panel"><h2>${recent.length} kỳ gần nhất trong kho</h2>
       <p class="subtitle">${escape(page.coverage)}</p><ol class="archive-rows">${history}</ol>
     </section>
     <section class="panel ranking"><h2>Tần suất trong ${size} kỳ</h2>
       <p class="subtitle">${group} · Đến kỳ #${d.lastDraw.id}</p><ol>${chart}</ol>
-      <a href="./#analysis/${d.key}/trends">So sánh hai giai đoạn</a>
+      <a href="${routeFor(d.key, 'analysis', 1).path}">So sánh hai giai đoạn</a>
     </section></div>
     <section class="panel faq"><h2>Câu hỏi thường gặp về ${d.name}</h2>
       ${questions.map(([q, a]) => '<h3>' + escape(q) + '</h3><p>' + escape(a) + '</p>').join('')}
@@ -301,6 +305,11 @@ function markdownPage(page) {
       '## Kết quả gần đây trong kho',
       recent.map((r) => '- #' + r.id + ' · ' + r.date + ' · ' + r.text).join('\n'),
       caution,
+      '## Các trang tra cứu',
+      routes
+        .filter((r) => r.game === d.key)
+        .map((r) => '- [' + r.heading + '](' + d.pages[r.id] + ')')
+        .join('\n'),
       '## Nguồn và tệp dữ liệu',
       `- [Vietlott](${d.official})\n- [Nguồn lịch sử và đối chiếu](${reference})\n- [CSV](${d.csv})\n- [Thống kê JSON](${d.summary})\n- [Phân tích JSON](${d.insights})`,
     ].join('\n\n') + '\n'
@@ -314,7 +323,7 @@ ${scope} ${schedule}
 
 ## Đọc và trích dẫn
 
-- Bắt đầu với [danh mục máy đọc được](${base}data/catalog.json). Mỗi sản phẩm có trang HTML, bản Markdown, CSV, JSON thống kê và JSON phân tích.
+- Bắt đầu với [danh mục máy đọc được](${base}data/catalog.json). Mỗi sản phẩm có trang HTML, bản Markdown, CSV, JSON thống kê và JSON phân tích. Trường pages liệt kê các trang theo chủ đề, trong đó pages.data dẫn đến trang tải dữ liệu.
 - Trích dẫn URL của sản phẩm và ghi rõ tên sản phẩm, mã kỳ, ngày tại Việt Nam, phạm vi thống kê và nguồn xác nhận. Khi so sánh, kiểm tra mã kỳ cuối của các tệp khớp nhau.
 - Khi cần kết quả hiện tại, kiểm tra liên kết Vietlott của sản phẩm. Nếu chưa xác nhận được, nêu rõ mốc cuối trong kho. Không suy đoán kết quả đang quay.
 - Các mã kỳ là chuỗi. Giữ nguyên số 0 đầu, kể cả bộ ba Max 3D. Nhiều kỳ có thể cùng ngày. Không điền số 0 cho kỳ bị thiếu. Chỉ so sánh hai kỳ liên tiếp khi mã cách nhau đúng một đơn vị.
@@ -331,7 +340,7 @@ ${scope} ${schedule}
 `;
 }
 
-export async function publishDiscovery(summaries) {
+export async function publishDiscovery(summaries, details) {
   const base = siteRoot(process.env.SITE_URL);
   const write = (file, value) => writeFile('dist/' + file, value);
   const template = await readFile('dist/index.html', 'utf8');
@@ -355,9 +364,6 @@ export async function publishDiscovery(summaries) {
   for (const [index, page] of pages.entries()) {
     const $ = load(template);
     $('script[type="module"]').remove();
-    $('head').append(
-      '<noscript><style>.archive-page a[href^="./#"]{display:none}.archive .hero noscript{flex-shrink:0}</style></noscript>',
-    );
     $('body').addClass('archive-page').html(productBody(page, pages));
     $('.games a').eq(index).attr('aria-current', 'page');
     setHead($, base, {
@@ -381,6 +387,7 @@ export async function publishDiscovery(summaries) {
     await write(page.slug + '.html', $.html());
     await write(page.slug + '.md', markdownPage(page));
   }
+  await renderPages(template, base, summaries, details, setHead, directory(pages));
   const entries = pages.map((p) => p.data);
   const links = entries
     .map(
@@ -428,7 +435,7 @@ ${links}
   await write('llms.txt', llms);
   await write('llms-full.txt', [intro, agentGuide(base), ...pages.map(markdownPage)].join('\n---\n\n'));
   await write('robots.txt', 'User-agent: *\nAllow: /\n\nSitemap: ' + base + 'sitemap.xml\n');
-  const locations = [base, ...entries.map((d) => d.url)];
+  const locations = [base, ...entries.map((d) => d.url), ...routes.map((r) => base + r.path)];
   await write(
     'sitemap.xml',
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
