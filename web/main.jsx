@@ -18,6 +18,7 @@ import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/700.css';
 import './style.css';
+import {mergeRecent} from './live.js';
 import {useUpdates, Updates, Skeleton} from './Updates.jsx';
 import {Insights} from './Insights.jsx';
 import {Switch, Tabs} from './beui/Controls.jsx';
@@ -217,6 +218,7 @@ function Analysis({game, data, view}) {
       </div>
       {view !== 0 ? (
         <Insights
+          key={data.recent[0].id}
           view={view}
           game={game}
           data={data}
@@ -502,8 +504,64 @@ function route() {
   ];
 }
 
-function Dashboard({game, data, view, section, auto, setAuto}) {
+// The published statistics can catch up while a tab stays open. Keep filter
+// state in the mounted Analysis component and never mix two archive versions.
+function usePublishedData(game, data, live, refresh) {
+  const behind = live.result?.recent[0].id > data.recent[0].id;
+  const latest = React.useRef(live.result);
+  useEffect(() => {
+    latest.current = live.result;
+  }, [live.result]);
+  useEffect(() => {
+    if (!behind || !live.auto) return;
+    let request;
+    async function checkArchive() {
+      if (document.hidden || !navigator.onLine || request) return;
+      const controller = new AbortController();
+      request = controller;
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      try {
+        const response = await fetch('data/' + game + '.json', {
+          cache: 'no-cache',
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const candidate = await response.json();
+        const id = candidate.recent?.[0]?.id;
+        if (
+          controller.signal.aborted ||
+          !id ||
+          id <= data.recent[0].id ||
+          id > latest.current.recent[0].id ||
+          !candidate.source ||
+          candidate.windows?.length !== data.windows.length ||
+          candidate.windows.at(-1).size < data.windows.at(-1).size ||
+          candidate.series?.length !== data.series.length ||
+          candidate.series.some((s, i) => s.rows?.length !== data.series[i].rows.length)
+        )
+          return;
+        mergeRecent(data.recent, candidate.recent);
+        mergeRecent(candidate.recent, latest.current.recent);
+        cache.set(game, candidate);
+        refresh((n) => n + 1);
+      } catch {
+        // Network failures or conflicts leave the last verified archive intact.
+      } finally {
+        clearTimeout(timeout);
+        request = null;
+      }
+    }
+    const timer = setInterval(checkArchive, 15 * 60_000);
+    return () => {
+      clearInterval(timer);
+      request?.abort();
+    };
+  }, [behind, live.auto, data, game, refresh]);
+}
+
+function Dashboard({game, data, view, section, auto, setAuto, refresh}) {
   const live = useUpdates(game, data, auto, setAuto);
+  usePublishedData(game, data, live, refresh);
   return (
     <div data-game={game}>
       <Overview game={game} data={data} live={live} />
@@ -599,6 +657,7 @@ function App() {
         </div>
         {data ? (
           <Dashboard
+            refresh={refresh}
             section={section}
             auto={auto}
             setAuto={setAuto}

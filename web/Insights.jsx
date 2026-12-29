@@ -15,7 +15,7 @@ import './insights.css';
 const fmt = (n) => n.toLocaleString('vi-VN');
 const signed = (n) => (n > 0 ? '+' : '') + fmt(n);
 const interval = (pair) => '#' + pair.join(' – #');
-const cache = new Map();
+const cache = new WeakMap();
 
 function Bars({items, unit = 'kỳ'}) {
   const highest = Math.max(1, ...items.map(([, count]) => count));
@@ -313,7 +313,7 @@ function Distribution({info, game}) {
 }
 
 export function Insights({view, game, data, mode, period, rows, focus, pick, label}) {
-  const [payload, setPayload] = useState(() => cache.get(game));
+  const [payload, setPayload] = useState(() => cache.get(data));
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -333,7 +333,7 @@ export function Insights({view, game, data, mode, period, rows, focus, pick, lab
           throw Error('Snapshot mismatch');
         }
         if (active) {
-          cache.set(game, result);
+          cache.set(data, result);
           setPayload(result);
         }
       })
