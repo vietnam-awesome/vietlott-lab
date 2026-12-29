@@ -472,20 +472,24 @@ function Forecast({game, recent, ledger, next, stale}) {
   }
   return (
     <section className="panel eplus">
-      <div className="forecast-heading">
-        <h2><Sparkles size={17} />Dự đoán ePlus{forecast && <span>Kỳ #{forecast.id}</span>}</h2>
-      </div>
-      {forecast ? (
-        <>
-          {game === 'keno' && forecast.picks.length !== 10 && <small>Bản cũ · 20 số</small>}
-          <Results game={game} values={forecast.picks} />
-          <div className="forecast-meta">
-            <span>{forecast.record ? proof(forecast.record) : 'Tạm tính'}</span>
-            <span>30 kỳ đến #{forecast.through}</span>
+      <div className="forecast-overview">
+        <div className="forecast-heading">
+          <h2><Sparkles size={17} />Dự đoán ePlus{forecast && <span>Kỳ #{forecast.id}</span>}</h2>
+          {forecast && (
+            <div className="forecast-meta">
+              <span>{forecast.record ? proof(forecast.record) : 'Tạm tính'}</span>
+              <span>30 kỳ đến #{forecast.through}</span>
+            </div>
+          )}
+          {forecast && stale && <small role="status">Dữ liệu có thể chậm. Kỳ dự đoán có thể đã qua.</small>}
+        </div>
+        {forecast ? (
+          <div className="forecast-numbers">
+            {game === 'keno' && forecast.picks.length !== 10 && <small>Bản cũ · 20 số</small>}
+            <Results game={game} values={forecast.picks} />
           </div>
-          {stale && <small role="status">Dữ liệu có thể chậm. Kỳ dự đoán có thể đã qua.</small>}
-        </>
-      ) : <p>Cần đủ 30 kỳ để tính bộ số.</p>}
+        ) : <p>Cần đủ 30 kỳ để tính bộ số.</p>}
+      </div>
       <details className="method">
         <summary>Công thức ePlus</summary>
         {!forecast?.schedule && <p>Mã dự đoán là mã kế tiếp trong dữ liệu hiện có. Lịch dự kiến chưa xác nhận mã kỳ.</p>}

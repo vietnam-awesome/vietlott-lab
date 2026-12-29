@@ -1168,3 +1168,26 @@ footer span {
   .eplus .balls.max3d b, .eplus .balls.max3dpro b { width: 62px; }
   .games { margin: 12px 0; }
 }
+
+.forecast-heading small { display: block; }
+@media (max-width: 1000px) {
+  .forecast-overview { display: flex; flex-direction: column; }
+  .forecast-heading { display: contents; }
+  .forecast-numbers { order: 1; }
+  .forecast-meta { order: 2; }
+  .forecast-heading small { order: 3; }
+}
+@media (min-width: 1001px) {
+  .forecast-overview {
+    display: grid;
+    grid-template-columns: minmax(300px, 1fr) minmax(0, 1.5fr);
+    align-items: center;
+    gap: 20px;
+    padding: 6px 0 10px;
+  }
+  .forecast-meta { margin-top: 7px; }
+  .forecast-heading h2 span { margin-left: 6px; }
+  .forecast-numbers .balls { justify-content: flex-end; margin: 0 0 0 auto; }
+  .forecast-numbers .balls.keno { max-width: 480px; }
+  .eplus details:not([open]) + details:not([open]) summary { justify-content: flex-end; }
+}
