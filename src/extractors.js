@@ -1,3 +1,5 @@
+import {mainDraw} from './results.js';
+export {prizes} from './results.js';
 import {load} from 'cheerio';
 import {parseDraw} from '../statistics.mjs';
 import {validate} from './draws.js';
@@ -26,31 +28,6 @@ export function archivePage(game, html) {
 }
 
 export function latest(game, feed) {
-  if (feed.schemaVersion !== 2 || feed.sync?.state !== 'ok' || feed.runtt !== 0 ||
-      feed.isSort !== true || !Array.isArray(feed.kq) ||
-      !feed.kq.every(n => typeof n === 'string' && /^\d{2}$/.test(n)) ||
-      !/^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(feed.live_date)) {
-    throw new Error('Live or incomplete result');
-  }
-  const draw = parseDraw(game, feed.live_ky, feed.live_date.slice(0, 10), feed.kq.map(Number));
+  const draw = mainDraw(game, feed);
   return validate(game, [draw], Number(draw.id))[0];
-}
-
-export function prizes(game, feed) {
-  // Never take the upcoming jackpot: it may already be reset after a win.
-  const pots = game.pool === 55 ? [feed.gtks1, feed.gtks2] : [feed.gtks];
-  const winners = game.pool === 55 ? feed.slgj : [feed.slgj];
-  if (!Array.isArray(winners) || winners.length !== pots.length ||
-      ![feed.gt, feed.slg].every(list => Array.isArray(list) && list.length === 3)) {
-    throw new Error('Invalid prize tiers');
-  }
-  const amounts = [...pots, ...feed.gt];
-  const counts = [...winners, ...feed.slg];
-  if (amounts.some(n => !Number.isSafeInteger(n) || n <= 0) ||
-      counts.some(n => !Number.isSafeInteger(n) || n < 0)) throw new Error('Invalid prize values');
-  // Split jackpots count just once. The remaining three amounts are per winner.
-  const gross = amounts.reduce((sum, value, i) =>
-    sum + value * (i < pots.length ? Math.min(1, counts[i]) : counts[i]), 0);
-  if (!Number.isSafeInteger(gross)) throw new Error('Invalid prize total');
-  return {amounts, counts, gross_vnd: gross};
 }
