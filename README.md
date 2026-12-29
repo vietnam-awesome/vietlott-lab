@@ -19,6 +19,22 @@ Tra cứu và phân tích kết quả **7 sản phẩm Vietlott** trên máy tí
 
 Dự án nghiên cứu độc lập của cộng đồng, không đại diện cho Vietlott. Các kết quả dưới đây chỉ mô tả dữ liệu quá khứ.
 
+## Tra cứu qua công cụ tìm kiếm và trợ lý AI
+
+[Trang chủ](https://vietlott.eplus.dev/) liên kết đến 7 trang kết quả đọc được khi tắt JavaScript, chẳng hạn [Power 6/55](https://vietlott.eplus.dev/power-6-55.html). Mỗi trang có 10 kỳ gần nhất trong kho, thống kê tần suất 100 kỳ, câu hỏi thường gặp, tình trạng đối chiếu và liên kết tải dữ liệu. Bấm **Kiểm tra kết quả mới** để mở lịch sử có cập nhật trực tiếp.
+
+| Mục đích | Tài nguyên |
+|---|---|
+| Khám phá các trang HTML | [robots.txt](https://vietlott.eplus.dev/robots.txt) và [sitemap.xml](https://vietlott.eplus.dev/sitemap.xml) |
+| Đọc nội dung bằng Markdown | [Chỉ mục llms.txt](https://vietlott.eplus.dev/llms.txt), [bản tổng hợp llms-full.txt](https://vietlott.eplus.dev/llms-full.txt) và [từng sản phẩm](https://vietlott.eplus.dev/index.md) |
+| Tra cứu bằng chương trình | [Danh mục JSON](https://vietlott.eplus.dev/data/catalog.json) có mã kỳ, ngày, nguồn, số mã thiếu và đường dẫn đến CSV, thống kê, phân tích |
+| Trích dẫn đúng kỳ và nguồn | [Hướng dẫn cho trợ lý AI](https://vietlott.eplus.dev/agents.md) |
+| Chỉnh sửa mã nguồn | [AGENTS.md](AGENTS.md) |
+
+Lệnh `npm run build` tạo các tài nguyên trên từ cùng kho với CSV. Các trang có URL chuẩn, ảnh chia sẻ và JSON-LD mô tả website, danh mục, bộ dữ liệu và phần hỏi đáp. Khi trích dẫn, ghi rõ mã kỳ và ngày cuối trong kho. Kết quả trực tiếp có thể mới hơn.
+
+Mặc định các liên kết tuyệt đối dùng `https://vietlott.eplus.dev/`. Khi triển khai bản riêng, đặt `SITE_URL` thành URL HTTPS của bản đó trước khi build. Nếu triển khai trong thư mục con, cấu hình robots.txt ở gốc tên miền và trỏ đến sitemap tương ứng.
+
 ## Cập nhật kết quả khi mở web
 
 - **Theo giờ quay** bật mặc định. Trình duyệt lấy kết quả và lịch của sản phẩm đang xem từ [JSON công khai của Vietlott](https://media.vietlott.vn/vlp-results/draws/results/keno.json). Trang đặt hẹn theo mã và giờ kỳ kế tiếp. Khi còn xa giờ quay, web kiểm tra thay đổi lịch sau tối đa 30 phút. Nếu thiếu lịch hợp lệ, Keno và Bingo18 kiểm tra sau 30 giây, các trò còn lại sau 5 phút.

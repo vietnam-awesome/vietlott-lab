@@ -1,3 +1,4 @@
+import {checkDiscovery} from './discovery.mjs';
 import {checkUpdates, checkScheduledDraw} from './updates.mjs';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
@@ -10,6 +11,7 @@ try {
   browser = await chromium.launch(
     process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {channel: 'chrome'},
   );
+  await checkDiscovery(browser, 'http://127.0.0.1:' + server.address().port);
   await checkUpdates(browser, 'http://127.0.0.1:' + server.address().port);
   await checkScheduledDraw(browser, 'http://127.0.0.1:' + server.address().port);
   const page = await browser.newPage({reducedMotion: 'reduce'});

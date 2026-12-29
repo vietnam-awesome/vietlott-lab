@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {
   ChartNoAxesColumn,
@@ -18,22 +19,15 @@ import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/700.css';
 import './style.css';
+import './archive.css';
 import {mergeRecent} from './live.js';
 import {useUpdates, Updates, Skeleton} from './Updates.jsx';
 import {Insights} from './Insights.jsx';
 import {Switch, Tabs} from './beui/Controls.jsx';
 import {rank, gapBand} from '../statistics.mjs';
+import {repo, games} from '../src/catalog.js';
 
-const repo = 'https://github.com/vietnam-awesome/vietlott-lab';
-const games = {
-  power655: ['Power 6/55', '#eb4e4b', 'power-6-55'],
-  mega645: ['Mega 6/45', '#f58d22', 'mega-6-45'],
-  lotto535: ['Lotto 5/35', '#16a677', 'lotto-5-35'],
-  keno: ['Keno', '#235bdd', 'keno'],
-  bingo18: ['Bingo18', '#db4588', 'bingo-18'],
-  max3d: ['Max 3D', '#824eda', 'max-3d'],
-  max3dpro: ['Max 3D Pro', '#088da7', 'max-3d-pro'],
-};
+const homeTitle = document.title;
 const views = {
   analysis: ['Phân tích', ChartNoAxesColumn],
   history: ['Lịch sử', History],
@@ -487,6 +481,9 @@ function Sources({game, data}) {
         <a href="https://github.com/vietvudanh/vietlott-data">vietlott-data</a> cung cấp dữ liệu lịch sử, đối
         chiếu và dự phòng.
       </p>
+      <p>
+        <a href={games[game][2] + '.html'}>Xem trang kết quả và nguồn dữ liệu {games[game][0]}</a>
+      </p>
       <a className="download" href={'data/' + game + '.csv'} download>
         <Download size={17} />
         Tải CSV · {fmt(all.size)} kỳ
@@ -589,7 +586,7 @@ function App() {
     return () => window.removeEventListener('hashchange', handle);
   }, []);
   useEffect(() => {
-    document.title = games[game][0] + ' · ' + views[view][0] + ' | Vietlott Lab';
+    document.title = location.hash ? games[game][0] + ' · ' + views[view][0] + ' | Vietlott Lab' : homeTitle;
   }, [game, view]);
   useEffect(() => {
     if (cache.has(game)) return;
@@ -673,14 +670,17 @@ function App() {
         ) : (
           <Skeleton view={view} />
         )}
-        <footer>
+      </main>
+      {createPortal(
+        <footer className="wrap">
           <span>Dự án nghiên cứu độc lập · Không đại diện cho Vietlott</span>
           <a href="beui-license.txt">beUI</a>
           <a href={'data/' + game + '.csv'} download>
             <Download size={15} /> Tải CSV
           </a>
-        </footer>
-      </main>
+        </footer>,
+        document.getElementById('page-footer'),
+      )}
     </>
   );
 }
