@@ -13,7 +13,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v6
         with:
@@ -23,30 +23,25 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: node --check app.js
       - run: npm test
-      - name: Rebuild report offline and check reproducibility
+      - name: Build site offline and check reproducibility
         run: |
           npm run build
           git diff --exit-code -- data/
-      - name: Check both games on mobile and desktop
-        run: |
-          node scripts/serve.js &
-          server_pid=$!
-          trap 'kill "$server_pid"' EXIT
-          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8000/ -o /dev/null
-          google-chrome --headless --disable-gpu --virtual-time-budget=5000 --dump-dom \
-            http://127.0.0.1:8000/tests/dashboard.html > "$RUNNER_TEMP/result.html"
-          grep -q 'data-result="passed"' "$RUNNER_TEMP/result.html" || {
-            cat "$RUNNER_TEMP/result.html"
-            exit 1
-          }
+      - name: Check all seven products on mobile and desktop
+        run: npm run test:web
+      - uses: actions/upload-artifact@v6
+        if: github.event_name == 'pull_request'
+        with:
+          name: vietlott-lab-web
+          path: dist/
+          retention-days: 7
 
   refresh:
     needs: check
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: write
     concurrency:
@@ -61,11 +56,49 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm start
       - run: npm test
+      - run: npm run build
+      - run: npm run test:web
       - name: Save validated additions only
         run: |
-          git add data/power655.csv data/mega645.csv data/report.json data/sources.json
+          git add data/*.csv data/*.csv.gz data/report.json data/sources.json
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'data: refresh draw history and rolling analysis'
           git push origin HEAD:main
+
+  pages:
+    needs: [check, refresh]
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      needs.check.result == 'success' &&
+      (needs.refresh.result == 'success' || needs.refresh.result == 'skipped')
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      # A GITHUB_TOKEN push from refresh does not trigger another push workflow.
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

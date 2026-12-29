@@ -1,5 +1,5 @@
 // Calendar days in Vietnam, independent of the browser or runner time zone.
-function dayNumber(date) {
+export function dayNumber(date) {
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid date');
   const ms = Date.parse(date + 'T00:00:00Z');
   if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 10) !== date) {

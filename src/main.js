@@ -18,7 +18,7 @@ async function readIfPresent(path) {
   }
 }
 
-async function publish(root, files) {
+export async function publish(root, files) {
   const staging = await mkdtemp(join(root, '.refresh-'));
   try {
     for (const [name, contents] of Object.entries(files)) {

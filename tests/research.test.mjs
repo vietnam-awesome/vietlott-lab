@@ -100,14 +100,14 @@ test('local import keeps Mega #00001–00197 and leaves all files intact on fail
 });
 
 test('local server serves dashboard modules and data only', async t => {
-  const server = serve();
+  const server = serve(new URL('../', import.meta.url));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close());
   const url = 'http://127.0.0.1:' + server.address().port;
-  for (const path of ['/', '/app.js', '/tests/dashboard.html', '/data/report.json', '/data/mega645.csv']) {
+  for (const path of ['/', '/data/report.json', '/data/mega645.csv']) {
     assert.equal((await fetch(url + path)).status, 200);
   }
-  assert.match((await fetch(url + '/statistics.mjs')).headers.get('content-type'), /javascript/);
+  assert.equal((await fetch(url + '/statistics.mjs')).status, 404);
   for (const path of ['/.env', '/src/main.js', '/node_modules/', '/%2e%2e/.git/config']) {
     assert.equal((await fetch(url + path)).status, 404);
   }
