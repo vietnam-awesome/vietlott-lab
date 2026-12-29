@@ -1,6 +1,6 @@
 # Vietlott Lab
 
-Tra cứu và phân tích kết quả **7 sản phẩm Vietlott** trên máy tính hoặc điện thoại. Web gồm ba mục Phân tích, Lịch sử và Dữ liệu. Mỗi sản phẩm có đường dẫn riêng để chia sẻ, chẳng hạn `#analysis/lotto535`, `#history/max3dpro` và `#data/keno`.
+Tra cứu và phân tích kết quả **7 sản phẩm Vietlott** trên máy tính hoặc điện thoại. Web gồm ba mục Phân tích, Lịch sử và Dữ liệu. Mỗi mục có URL riêng để chia sẻ, chẳng hạn [phân tích Lotto 5/35](https://vietlott.eplus.dev/lotto-5-35/phan-tich/), [lịch sử Max 3D Pro](https://vietlott.eplus.dev/max-3d-pro/lich-su/) và [dữ liệu Keno](https://vietlott.eplus.dev/keno/du-lieu/).
 
 [![Giao diện phân tích trên máy tính](docs/desktop.webp)](docs/desktop.webp)
 
@@ -21,7 +21,20 @@ Dự án nghiên cứu độc lập của cộng đồng, không đại diện c
 
 ## Tra cứu qua công cụ tìm kiếm và trợ lý AI
 
-[Trang chủ](https://vietlott.eplus.dev/) liên kết đến 7 trang kết quả đọc được khi tắt JavaScript, chẳng hạn [Power 6/55](https://vietlott.eplus.dev/power-6-55.html). Mỗi trang có 10 kỳ gần nhất trong kho, thống kê tần suất 100 kỳ, câu hỏi thường gặp, tình trạng đối chiếu và liên kết tải dữ liệu. Bấm **Kiểm tra kết quả mới** để mở lịch sử có cập nhật trực tiếp.
+[Trang chủ](https://vietlott.eplus.dev/) liên kết đến 7 trang kết quả đọc được khi tắt JavaScript, chẳng hạn [Power 6/55](https://vietlott.eplus.dev/power-6-55.html). Mỗi trang có 10 kỳ gần nhất trong kho, thống kê tần suất 100 kỳ, câu hỏi thường gặp, tình trạng đối chiếu và liên kết tải dữ liệu. Bấm **Lịch sử kết quả** để xem tối đa 30 kỳ và kiểm tra kết quả trực tiếp trên trình duyệt.
+
+Sitemap gồm 50 URL. Ngoài trang chủ và 7 trang kết quả, mỗi sản phẩm có 6 trang tra cứu. Ví dụ với Power 6/55, các đường dẫn đều nằm dưới `/power-6-55/`.
+
+| Trang | Đường dẫn | Nội dung |
+|---|---|---|
+| Ma trận | [phan-tich/](https://vietlott.eplus.dev/power-6-55/phan-tich/) | Tần suất, ngày và kỳ vắng |
+| Xu hướng | [xu-huong/](https://vietlott.eplus.dev/power-6-55/xu-huong/) | So sánh hai giai đoạn |
+| Cặp số | [cap-so/](https://vietlott.eplus.dev/power-6-55/cap-so/) | Cặp xuất hiện và số lặp giữa hai kỳ |
+| Phân bố | [phan-bo/](https://vietlott.eplus.dev/power-6-55/phan-bo/) | Nhóm tổng, chẵn và lẻ |
+| Lịch sử | [lich-su/](https://vietlott.eplus.dev/power-6-55/lich-su/) | Kết quả từng kỳ |
+| Dữ liệu | [du-lieu/](https://vietlott.eplus.dev/power-6-55/du-lieu/) | Nguồn, phạm vi và tệp CSV, JSON |
+
+Mỗi đường dẫn có tệp HTML chứa nội dung được React tạo lúc build. Khi bật JavaScript, điều hướng giữa các mục dùng History API. Các liên kết cũ như `#data/keno` được chuyển sang URL tương ứng bằng `replaceState`. Các tệp dữ liệu tại `/data/` vẫn giữ nguyên địa chỉ. Trường `pages` trong danh mục JSON liệt kê cả 6 trang của mỗi sản phẩm.
 
 | Mục đích | Tài nguyên |
 |---|---|
@@ -52,7 +65,7 @@ Trong **Phân tích**, chuyển giữa Ma trận, Xu hướng, Cặp số và Ph
 - **Cặp số** đếm số kỳ có hai giá trị khác nhau cùng xuất hiện. Không phân biệt thứ tự và không đếm lại cùng cặp trong một kỳ. Các nhóm chỉ có một giá trị mỗi kỳ (số đặc biệt Lotto và tổng Bingo18) hiển thị chuyển tiếp có thứ tự từ kỳ trước sang kỳ sau. Bảng lặp lại đếm số giá trị khác nhau cùng có mặt ở hai kỳ. Chỉ so sánh hai mã liên tiếp, bỏ qua chỗ thiếu mã.
 - **Phân bố** cho biết tổng và số lượng chẵn, lẻ mỗi kỳ. Các khoảng tổng chứa cả hai đầu mút. Với Bingo18 có thêm thống kê các mặt giống nhau. Max 3D và Max 3D Pro hiển thị tần suất từng chữ số ở hàng trăm, chục, đơn vị và số bộ có chữ số lặp, tính cả số 0 đứng đầu.
 
-Ví dụ về đường dẫn chia sẻ gồm `#analysis/power655/trends`, `#analysis/keno/pairs` và `#analysis/max3d/distribution`. Đường dẫn lưu sản phẩm và mục phân tích. Bộ lọc khác dùng giá trị mặc định khi mở trang mới.
+Đường dẫn lưu sản phẩm và mục phân tích. Bộ lọc khác dùng giá trị mặc định khi mở trang mới.
 
 [Xem so sánh tần suất](docs/trends.webp) · [Xem cặp số trên điện thoại](docs/pairs.webp) · [Xem phân bố Max 3D](docs/distribution.webp)
 

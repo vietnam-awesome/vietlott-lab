@@ -33,10 +33,26 @@ export function Switch({checked, onCheckedChange, label}) {
   );
 }
 
-// These pills select a single filter, so use radio semantics and roving focus.
-export function Tabs({label, items, value, onChange}) {
+// Navigation uses crawlable links. In-page filters retain radio semantics and roving focus.
+export function Tabs({label, items, value, onChange, links}) {
   const layoutId = useId();
   const reduce = useReducedMotion();
+  const pill = import.meta.env.SSR ? (
+    <span className="pill" />
+  ) : (
+    <motion.span className="pill" layoutId={layoutId} transition={reduce ? {duration: 0} : glide} />
+  );
+  if (links)
+    return (
+      <div className="tabs" role="navigation" aria-label={label}>
+        {items.map((item, i) => (
+          <a key={item} href={links[i]} aria-current={i === value ? 'page' : undefined}>
+            {i === value && pill}
+            <span>{item}</span>
+          </a>
+        ))}
+      </div>
+    );
   function navigate(e, i) {
     const next = {Home: 0, End: items.length - 1, ArrowLeft: i - 1, ArrowRight: i + 1}[e.key];
     if (next === undefined) return;
@@ -56,9 +72,7 @@ export function Tabs({label, items, value, onChange}) {
           onClick={() => onChange(i)}
           onKeyDown={(e) => navigate(e, i)}
         >
-          {value === i && (
-            <motion.span className="pill" layoutId={layoutId} transition={reduce ? {duration: 0} : glide} />
-          )}
+          {value === i && pill}
           <span>{item}</span>
         </button>
       ))}

@@ -22,18 +22,19 @@ import './style.css';
 import './archive.css';
 import {mergeRecent} from './live.js';
 import {useUpdates, Updates, Skeleton} from './Updates.jsx';
-import {Insights} from './Insights.jsx';
+import {Insights, loadInsights} from './Insights.jsx';
 import {Switch, Tabs} from './beui/Controls.jsx';
 import {rank, gapBand} from '../statistics.mjs';
 import {repo, games} from '../src/catalog.js';
+import {analyses, sections, routeFor} from '../src/routes.js';
+import {startNavigation, currentPage, listen, updateHead} from './navigation.js';
 
-const homeTitle = document.title;
 const views = {
   analysis: ['Phân tích', ChartNoAxesColumn],
   history: ['Lịch sử', History],
   data: ['Dữ liệu', Database],
 };
-const analyses = ['matrix', 'trends', 'pairs', 'distribution'];
+
 const cache = new Map();
 const fmt = (n) => n.toLocaleString('vi-VN');
 const date = (s) => (s ? s.split('-').reverse().join('/') : 'Chưa xuất hiện');
@@ -73,7 +74,7 @@ function Results({game, values, full = false}) {
   );
 }
 
-function Overview({game, data, live}) {
+function Overview({game, data, live, heading}) {
   const latest = live.result?.recent[0] ?? data.recent[0];
   const count = data.windows.at(-1).size;
   const official = !!live.result || data.source.official;
@@ -82,9 +83,9 @@ function Overview({game, data, live}) {
     <>
       <section className="hero">
         <div>
-          <div className="eyebrow">KẾT QUẢ GẦN NHẤT</div>
+          <div className="eyebrow">{live.result ? 'KẾT QUẢ GẦN NHẤT' : 'KỲ CUỐI TRONG KHO'}</div>
           <h1>
-            {games[game][0]} <span>#{latest.id}</span>
+            {heading ?? games[game][0]} <span>#{latest.id}</span>
           </h1>
           <div className="meta">
             <CalendarDays size={15} />
@@ -156,15 +157,13 @@ function Analysis({game, data, view}) {
       <div className="insight-nav">
         <Tabs
           label="Loại phân tích"
-          items={['Ma trận', 'Xu hướng', 'Cặp số', 'Phân bố']}
+          items={analyses.map((id) => sections[id][1])}
+          links={analyses.map((_, i) => routeFor(game, 'analysis', i).path)}
           value={view}
-          onChange={(i) => {
-            location.hash = 'analysis/' + game + (i ? '/' + analyses[i] : '');
-          }}
         />
       </div>
       <div className="toolbar">
-        {view === 0 && (
+        {!import.meta.env.SSR && view === 0 && (
           <Tabs
             label="Chỉ số"
             items={['Tần suất', 'Ngày vắng', 'Kỳ vắng']}
@@ -176,7 +175,9 @@ function Analysis({game, data, view}) {
             }}
           />
         )}
-        {game === 'power655' ? (
+        {import.meta.env.SSR ? (
+          <span>{data.series[mode].label}</span>
+        ) : game === 'power655' ? (
           <Switch checked={!!mode} onCheckedChange={(v) => changeMode(+v)} label="Tính cả số đặc biệt" />
         ) : (
           data.series.length > 1 && (
@@ -460,7 +461,7 @@ function Sources({game, data}) {
     <section className="panel sources">
       <h2>
         <Database />
-        Dữ liệu {games[game][0]}
+        Phạm vi và nguồn dữ liệu
       </h2>
       <p>
         {fmt(all.size)} kỳ đã ghi nhận từ {date(all.start)} đến {date(data.recent[0].date)}.
@@ -484,21 +485,16 @@ function Sources({game, data}) {
       <p>
         <a href={games[game][2] + '.html'}>Xem trang kết quả và nguồn dữ liệu {games[game][0]}</a>
       </p>
-      <a className="download" href={'data/' + game + '.csv'} download>
-        <Download size={17} />
-        Tải CSV · {fmt(all.size)} kỳ
-      </a>
+      <div className="archive-links">
+        <a className="download" href={'data/' + game + '.csv'} download>
+          <Download size={17} /> Tải CSV · {fmt(all.size)} kỳ
+        </a>
+        <a href={'data/' + game + '.json'}>Thống kê JSON</a>
+        <a href={'data/insights-' + game + '.json'}>Phân tích JSON</a>
+        <a href="data/catalog.json">Danh mục JSON</a>
+      </div>
     </section>
   );
-}
-
-function route() {
-  const [view, game, section] = location.hash.slice(1).split('/');
-  return [
-    Object.hasOwn(views, view) ? view : 'analysis',
-    Object.hasOwn(games, game) ? game : 'power655',
-    Math.max(0, analyses.indexOf(section)),
-  ];
 }
 
 // The published statistics can catch up while a tab stays open. Keep filter
@@ -556,12 +552,12 @@ function usePublishedData(game, data, live, refresh) {
   }, [behind, live.auto, data, game, refresh]);
 }
 
-function Dashboard({game, data, view, section, auto, setAuto, refresh}) {
+function Dashboard({heading, game, data, view, section, auto, setAuto, refresh}) {
   const live = useUpdates(game, data, auto, setAuto);
   usePublishedData(game, data, live, refresh);
   return (
     <div data-game={game}>
-      <Overview game={game} data={data} live={live} />
+      <Overview heading={heading} game={game} data={data} live={live} />
       {view === 'analysis' ? (
         <Analysis game={game} data={data} view={section} />
       ) : view === 'history' ? (
@@ -573,36 +569,35 @@ function Dashboard({game, data, view, section, auto, setAuto, refresh}) {
   );
 }
 
-function App() {
-  const [[view, game, section], navigate] = useState(route);
+async function loadSummary(game, signal) {
+  const res = await fetch('data/' + game + '.json', {signal});
+  if (!res.ok) throw Error(res.statusText);
+  const summary = await res.json();
+  if (!summary.recent?.length || !summary.series?.length || !summary.windows?.length || !summary.source)
+    throw Error('Incomplete data');
+  if (!signal.aborted) cache.set(game, summary);
+  return summary;
+}
+
+export function App({snapshot}) {
+  const [page, navigate] = useState(() => snapshot?.page ?? currentPage());
+  const {game, view, section} = page ?? routeFor('power655', 'analysis');
   const [auto, setAuto] = useState(true);
   const [failure, setFailure] = useState(null);
   const [attempt, retry] = useState(0);
   const [, refresh] = useState(0);
-  const data = cache.get(game);
-  useEffect(() => {
-    const handle = () => navigate(route());
-    window.addEventListener('hashchange', handle);
-    return () => window.removeEventListener('hashchange', handle);
-  }, []);
-  useEffect(() => {
-    document.title = location.hash ? games[game][0] + ' · ' + views[view][0] + ' | Vietlott Lab' : homeTitle;
-  }, [game, view]);
+  const data = snapshot?.data ?? cache.get(game);
+  useEffect(() => listen(navigate), []);
+  useEffect(() => updateHead(page, data), [page, data]);
   useEffect(() => {
     if (cache.has(game)) return;
     setFailure(null);
     const controller = new AbortController();
     let active = true;
     const timeout = setTimeout(() => controller.abort(), 15000);
-    fetch('data/' + game + '.json', {signal: controller.signal})
-      .then(async (res) => {
-        if (!res.ok) throw new Error(res.statusText);
-        const summary = await res.json();
-        if (controller.signal.aborted) throw Error('Cancelled');
-        if (!summary.recent?.length || !summary.series?.length || !summary.windows?.length || !summary.source)
-          throw new Error('Incomplete data');
-        cache.set(game, summary);
-        refresh((n) => n + 1);
+    loadSummary(game, controller.signal)
+      .then(() => {
+        if (active) refresh((n) => n + 1);
       })
       .catch(() => {
         if (active) setFailure(game);
@@ -618,7 +613,7 @@ function App() {
     <>
       <header>
         <div className="wrap">
-          <a className="brand" href="#analysis/power655">
+          <a className="brand" href="./">
             <span className="mark" aria-hidden="true">
               {Array.from({length: 9}, (_, i) => (
                 <i key={i} />
@@ -628,7 +623,7 @@ function App() {
           </a>
           <nav>
             {Object.entries(views).map(([id, [text, Icon]]) => (
-              <a href={'#' + id + '/' + game} aria-current={id === view ? 'page' : undefined} key={id}>
+              <a href={routeFor(game, id).path} aria-current={id === view ? 'page' : undefined} key={id}>
                 <Icon size={17} />
                 {text}
               </a>
@@ -643,7 +638,7 @@ function App() {
         <div className="games">
           {Object.entries(games).map(([id, [label, color]]) => (
             <a
-              href={'#' + view + '/' + id + (view === 'analysis' && section ? '/' + analyses[section] : '')}
+              href={routeFor(id, view, section).path}
               aria-current={game === id ? 'true' : undefined}
               key={id}
             >
@@ -654,6 +649,7 @@ function App() {
         </div>
         {data ? (
           <Dashboard
+            heading={page?.heading}
             refresh={refresh}
             section={section}
             auto={auto}
@@ -671,18 +667,41 @@ function App() {
           <Skeleton view={view} />
         )}
       </main>
-      {createPortal(
-        <footer className="wrap">
-          <span>Dự án nghiên cứu độc lập · Không đại diện cho Vietlott</span>
-          <a href="beui-license.txt">beUI</a>
-          <a href={'data/' + game + '.csv'} download>
-            <Download size={15} /> Tải CSV
-          </a>
-        </footer>,
-        document.getElementById('page-footer'),
-      )}
+      {!snapshot &&
+        createPortal(
+          <footer className="wrap">
+            <span>Dự án nghiên cứu độc lập · Không đại diện cho Vietlott</span>
+            <a href="beui-license.txt">beUI</a>
+            <a href={'data/' + game + '.csv'} download>
+              <Download size={15} /> Tải CSV
+            </a>
+          </footer>,
+          document.getElementById('page-footer'),
+        )}
     </>
   );
 }
 
-createRoot(document.getElementById('root')).render(<App />);
+async function startApp() {
+  startNavigation();
+  const root = document.getElementById('root');
+  // Keep a directly opened page readable until its interactive data is ready.
+  if (root.querySelector('[data-game]')) {
+    const page = currentPage();
+    if (page) {
+      try {
+        const signal = AbortSignal.timeout(15000);
+        const summary = await loadSummary(page.game, signal);
+        if (page.section) await loadInsights(page.game, summary, signal);
+      } catch {
+        root.querySelector('.check-status').textContent =
+          'Đang hiển thị bản lưu. Tải lại trang để thử kết nối.';
+        return;
+      }
+    }
+  }
+  document.getElementById('page-footer').replaceChildren();
+  createRoot(root).render(<App />);
+}
+
+if (!import.meta.env.SSR) startApp();

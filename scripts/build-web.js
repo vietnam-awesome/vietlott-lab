@@ -7,6 +7,7 @@ import {insights} from '../src/insights.js';
 import {publishDiscovery} from './discovery.js';
 
 const summaries = {};
+const details = {};
 const report = JSON.parse(await readFile('data/report.json', 'utf8'));
 await mkdir('dist/data', {recursive: true});
 for (const file of ['report.json', 'sources.json', 'LICENSE'])
@@ -37,12 +38,10 @@ for (const name of [...Object.keys(report), ...Object.keys(products)]) {
   }
   const summary = {...analyze(name, draws), source, test: game?.test};
   summaries[name] = summary;
-  await writeFile(
-    'dist/data/insights-' + name + '.json',
-    JSON.stringify(insights(name, draws, summary.windows)),
-  );
+  details[name] = insights(name, draws, summary.windows);
+  await writeFile('dist/data/insights-' + name + '.json', JSON.stringify(details[name]));
   await writeFile('dist/data/' + name + '.json', JSON.stringify(summary));
   console.log(name, draws.length, 'draws, missing IDs within range:', summary.missing);
 }
 
-await publishDiscovery(summaries);
+await publishDiscovery(summaries, details);

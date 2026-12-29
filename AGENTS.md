@@ -9,7 +9,7 @@
 
 ## Web và dữ liệu cho công cụ tìm kiếm
 
-- Cập nhật danh mục tại src/catalog.js. Giữ các liên kết #analysis, #history và #data hoạt động. Dùng URL HTML riêng cho trang sản phẩm trong sitemap.
+- Cập nhật danh mục tại src/catalog.js. Giữ các liên kết #analysis, #history và #data hoạt động. Khai báo các mục tại src/routes.js. Dùng liên kết HTML có đường dẫn riêng cho mỗi trang, kể cả Dữ liệu. Chỉ dùng hash để nhận diện liên kết cũ. Kiểm tra HTML tạo sẵn, canonical, sitemap, nút quay lại và tải lại ở URL sâu.
 - Sửa nguồn trong scripts/discovery.js và các mẫu liên quan. Tạo HTML, Markdown, JSON-LD và danh mục từ cùng bản thống kê. Mọi câu trả lời trong FAQPage phải xuất hiện trên trang và khớp dữ liệu nguồn.
 - Tạo lại dist/ bằng lệnh build. Không commit dist/ hay dữ liệu thu thập ngoài phạm vi thay đổi. Tệp agents.md xuất bản cho người đọc dữ liệu được tạo riêng với tài liệu này.
 
