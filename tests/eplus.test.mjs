@@ -1,3 +1,4 @@
+import {bingo, guides} from '../src/game-rules.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {forecastFor, predict, compare, prepare, scored} from '../src/eplus.mjs';
@@ -23,7 +24,7 @@ for (const game of Object.keys(games)) {
         assert.ok(p.every(n => /^\d{3}$/.test(n)));
       } else {
         const [size, max] = {
-          power655: [7, 55], mega645: [6, 45], lotto535: [6, 35], keno: [20, 80], bingo18: [3, 6],
+          power655: [7, 55], mega645: [6, 45], lotto535: [6, 35], keno: [10, 80], bingo18: [3, 6],
         }[game];
         assert.equal(p.length, size);
         assert.ok(p.every(n => Number.isInteger(n) && n >= 1 && n <= max));
@@ -106,4 +107,40 @@ test('fast games refresh the forecast window instead of repeating a batch', () =
     assert.equal(result.record,undefined);
     assert.equal(ledger[next.id],legacy);
   }
+});
+
+test('Bingo18 #0203370 and group boundaries', () => {
+  assert.deepEqual(bingo([6,2,6]), {total:14,group:'Lớn'});
+  for (const [n, group] of [[1,'Nhỏ'],[2,'Hòa'],[3,'Hòa'],[4,'Lớn']])
+    assert.equal(bingo([4,4,n]).group,group);
+  assert.equal(bingo([1,1,1]).total,3);
+  assert.equal(bingo([6,6,6]).total,18);
+  const history = sample('bingo18').map(d => ({...d,values:[6,2,6]}));
+  assert.deepEqual(predict('bingo18',101,history),[2,6,6]);
+  const result = compare('bingo18',[5,5,4],[6,2,6]);
+  assert.equal(result.hits,0);
+  assert.ok(result.sameTotal && result.sameGroup);
+});
+
+test('Keno counts all 20 results, including the last ten', () => {
+  const values = Array.from({length:20},(_,i) => i+1);
+  assert.equal(compare('keno',values.slice(10),values).hits,10);
+  const history = sample('keno').map((d,i) => ({...d,values:[...values.slice(0,10).map(n=>n + i%5*10),...values.slice(10).map(n=>n+60)]}));
+  assert.deepEqual(predict('keno',101,history),values.slice(10).map(n=>n+60));
+});
+
+test('Power ticket bonus differs from predicted bonus, Lotto uses a separate pool', () => {
+  const power = compare('power655',[1,2,3,4,5,7,8],[1,2,3,4,5,6,7]);
+  assert.ok(power.jackpot2 && !power.bonus);
+  assert.equal(compare('power655',[1,2,3,4,5,9,7],[1,2,3,4,5,6,7]).jackpot2,false);
+  assert.equal(compare('lotto535',[1,2,3,4,5,2],[1,2,3,4,5,2]).bonus,true);
+});
+
+test('Pro distinguishes reversed pairs, preserving zeros', () => {
+  const pro = compare('max3dpro',['007','123'],['123','007']);
+  assert.ok(pro.reversed && pro.hits === 0);
+  assert.equal(compare('max3d',['007','123'],['123','007']).hits,2);
+  const history = sample('max3dpro').map(d=>({...d,values:['900','007']}));
+  assert.deepEqual(predict('max3dpro',101,history),['900','007']);
+  assert.deepEqual(Object.keys(guides).sort(),Object.keys(games).sort());
 });
