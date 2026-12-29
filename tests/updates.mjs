@@ -179,7 +179,8 @@ export async function checkRescheduledDraw(browser, url) {
     await page.clock.fastForward(41000);
     const pending = page.locator('.check-status').filter({hasText: 'Đang chờ kết quả #0203359'});
     await pending.waitFor();
-    assert.match(await page.locator('.upcoming').innerText(), /Kiểm tra lại/);
+    assert.match(await page.locator('.retry-clock').innerText(), /Kiểm tra lại/);
+    assert.match(await page.locator('.draw-time').innerText(), /20:47/);
     assert.match(await page.locator('h1').innerText(), /#0203358/);
     assert.equal(calls, 2);
     // A conflicting response must not complete the pending draw or kill its timer.
@@ -244,6 +245,27 @@ export async function checkMirror(browser, url) {
     await page.getByRole('button',{name:'Làm mới'}).click();
     await page.locator('.warning').waitFor();
     assert.match(await page.locator('.eplus h2').innerText(), /#0203324/);
+  } finally {
+    await page.close();
+  }
+}
+
+export async function checkNightSchedule(browser, url) {
+  const page = await browser.newPage({timezoneId:'America/New_York', viewport:{width:320,height:800}});
+  try {
+    await page.clock.install({time:new Date('2026-12-29T16:31:56Z')});
+    await page.route('https://media.vietlott.vn/**', route => route.abort());
+    await page.route('https://raw.githubusercontent.com/**', route => route.abort());
+    await page.goto(url + '/bingo-18/phan-tich/');
+    await page.waitForSelector('.retry-clock');
+    const display = page.locator('.draw-time');
+    assert.match(await display.innerText(), /06:05 ngày 30\/12/);
+    assert.doesNotMatch(await display.innerText(), /#/);
+    const forecast = await page.locator('.eplus h2').innerText();
+    await page.clock.fastForward(23600000);
+    await display.filter({hasText:'06:11'}).waitFor({timeout:5000});
+    assert.equal(await page.locator('.eplus h2').innerText(), forecast);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   } finally {
     await page.close();
   }

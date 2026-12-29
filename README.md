@@ -201,3 +201,7 @@ Sau khi workflow Pages and PR previews có trên main, mỗi PR nội bộ qua R
 ### Khi trình duyệt không lấy được kết quả nhanh
 
 Workflow Fast draw snapshots chạy theo lịch 5 phút một lần, lưu tối đa 30 kết quả hoàn tất của Bingo18 và Keno trên nhánh fast-data. Trang ưu tiên nguồn Vietlott và kiểm tra lại mã kỳ, thời gian, các số cùng phần lịch sử giao nhau trước khi sử dụng bản dự phòng. Lịch chạy và bộ nhớ đệm của GitHub có thể gây trễ. Trang giữ nguyên kỳ nếu không có bằng chứng mới và không tự tăng mã kỳ theo đồng hồ.
+
+### Lịch quay dự kiến
+
+Ưu tiên lịch có mã kỳ từ Vietlott. Khi thiếu giờ quay mới, trang hiển thị lịch thông thường theo giờ Việt Nam (UTC+7), tách khỏi bộ đếm thử kết nối lại. Bingo18 từ 06:05 tới 21:53 cách 6 phút, Keno từ 06:08 tới 21:52 cách 8 phút. Lịch dự kiến không xác nhận mã kỳ, không dùng để chấm dự đoán và có thể khác lịch điều chỉnh của Vietlott.

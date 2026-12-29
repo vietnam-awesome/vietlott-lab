@@ -158,7 +158,7 @@ function Overview({game, data, live, heading}) {
     <>
       <ResultHero game={game} latest={latest} official={official} status={status}
         heading={heading} live={!!live.result} />
-      <Updates live={live} />
+      <Updates live={live} game={game} />
       <details key={game} className="play-guide">
         <summary>Cách chơi {games[game][0]}</summary>
         {guides[game].map(line => <p key={line}>{line}</p>)}
@@ -480,7 +480,7 @@ function Forecast({game, recent, ledger, next, stale}) {
           {stale ? <p role="status">Chưa lấy được kết quả mới hơn #{recent[0].id}. Mã kỳ dự đoán có thể đã qua.</p> : forecast.schedule ? (
             <p>{forecast.schedule.at > now ? 'Dự kiến quay ' + forecast.schedule.stamp + ' (VN)' :
               'Đã đến giờ quay · Giữ bộ số đến khi có kết quả.'}</p>
-          ) : <p>Mã kỳ suy ra từ kết quả gần nhất trong dữ liệu hiện có.</p>}
+          ) : <p>Mã kỳ suy ra từ dữ liệu hiện có. Lịch dự kiến chưa xác nhận mã kỳ.</p>}
         </>
       ) : <p>Cần đủ 30 kỳ để tính bộ số.</p>}
       <details>
