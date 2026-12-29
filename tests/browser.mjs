@@ -160,6 +160,18 @@ try {
   await theme.press('Space');
   await page.reload();
   await page.waitForSelector('html:not(.dark)');
+  if (process.env.SCREENSHOTS) {
+    await page.goto(origin + '/');
+    await page.waitForSelector('.matrix-grid');
+    await page.evaluate(() => document.fonts.ready);
+    for (const mode of ['light', 'dark']) {
+      if (mode === 'dark') await theme.click();
+      for (const width of [390, 1366]) {
+        await page.setViewportSize({width, height: width === 390 ? 844 : 960});
+        await page.screenshot({path: process.env.SCREENSHOTS + '/' + mode + '-' + width + '.png', animations:'disabled'});
+      }
+    }
+  }
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

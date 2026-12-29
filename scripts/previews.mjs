@@ -32,10 +32,11 @@ async function publish() {
       const run = runs.workflow_runs.find(r => eligible(pr, repo, r));
       if (!run) continue;
       const {artifacts} = api('actions/runs/' + run.id + '/artifacts');
-      if (!artifacts.some(a => a.name === 'vietlott-lab-web' && !a.expired)) continue;
+      const name = 'vietlott-lab-web-pr-' + pr.number;
+      if (!artifacts.some(a => a.name === name && !a.expired)) continue;
       const dir = 'dist/pr-preview/pr-' + pr.number;
       // Only consume the static build. Never run a PR's scripts in this workflow.
-      execFileSync('gh', ['run','download',String(run.id),'--repo',repo,'--name','vietlott-lab-web','--dir',dir]);
+      execFileSync('gh', ['run','download',String(run.id),'--repo',repo,'--name',name,'--dir',dir]);
       await markPreview(dir);
       await appendFile(process.env.GITHUB_STEP_SUMMARY,
         '[Preview #' + pr.number + '](https://vietlott.eplus.dev/' + dir.slice(5) + '/)\n\n');
