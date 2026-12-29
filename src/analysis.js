@@ -1,5 +1,5 @@
 // Keep domains separate when the same label refers to different events.
-const modes = {
+export const modes = {
   power655: [
     ['Số chính', 1, 55, (v) => v.slice(0, 6)],
     ['Cả số đặc biệt', 1, 55],

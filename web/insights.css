@@ -1,0 +1,288 @@
+.insight-nav .tabs {
+  background: none;
+  border-bottom: 1px solid var(--line);
+  padding: 0;
+  border-radius: 0;
+  gap: 8px;
+}
+.insight-nav .tabs button {
+  padding: 9px 18px 13px;
+  font-size: 14px;
+}
+.insight-nav .tabs .pill {
+  background: var(--violet);
+  top: auto;
+  height: 3px;
+  box-shadow: none;
+}
+.insight-nav + .toolbar {
+  margin: 14px 0;
+}
+.insights {
+  font-variant-numeric: tabular-nums;
+}
+.snapshot-meta {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.insight-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.comparison + .insight-columns {
+  margin-top: 16px;
+}
+.insights .insight-columns > .panel {
+  margin: 0;
+}
+.insights .subtitle {
+  margin: 7px 0 16px;
+}
+.comparison label {
+  font-size: 13px;
+  color: var(--muted);
+}
+.comparison select {
+  max-width: none;
+  margin-left: 6px;
+  color: var(--violet);
+  font-weight: 700;
+}
+.compare-values {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto 1fr auto;
+  gap: clamp(14px, 3vw, 50px);
+  border-radius: 14px;
+  padding: 18px 24px;
+  background: #f6f5ff;
+}
+.compare-values span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.compare-values div b {
+  display: block;
+  font-size: 22px;
+  margin-top: 4px;
+  letter-spacing: -0.4px;
+}
+.compare-values > svg {
+  color: #8976d6;
+}
+.compare-values div:last-child {
+  padding: 0 32px;
+  border-left: 1px solid #dcd7f6;
+}
+.number-chip {
+  width: 35px;
+  height: 35px;
+  border-radius: 100%;
+  display: grid;
+  place-items: center;
+  background: #eeebff;
+  color: #593bb4;
+  font-size: 13px;
+  flex: none;
+}
+.compare-values > .number-chip {
+  color: white;
+  background: var(--violet);
+  width: 58px;
+  height: 58px;
+  font-size: 21px;
+}
+.insights .up {
+  --accent: #0a8165;
+}
+.insights .down {
+  --accent: #bf4a44;
+}
+.compare-values b.up,
+.compare-values b.down,
+.change-list h2 svg,
+.change-list strong {
+  color: var(--accent);
+}
+.change-list button,
+.count-bars > div,
+.pair-list > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 13px;
+  width: 100%;
+}
+.change-list button {
+  border-radius: 10px;
+  padding: 7px 9px;
+}
+.change-list button:hover,
+.change-list button[aria-pressed='true'] {
+  background: #f5f4fc;
+}
+.change-list button[aria-pressed='true'] .number-chip {
+  background: var(--violet);
+  color: white;
+}
+.change-list button span:nth-child(2) {
+  min-width: 26%;
+  text-align: left;
+}
+.change-list strong,
+.pair-list strong,
+.count-bars strong {
+  text-align: right;
+  min-width: 46px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pair-list strong,
+.count-bars strong {
+  min-width: 82px;
+}
+.track {
+  display: block;
+  background: #eeedf6;
+  flex: 1;
+  min-width: 0;
+  border-radius: 10px;
+}
+.track i {
+  height: 8px;
+  border-radius: 10px;
+  background: var(--accent, #8061de);
+  display: block;
+}
+.pair-list > div {
+  gap: 8px;
+}
+.pair-list .track {
+  margin-left: 8px;
+}
+.count-bars > div > span:first-child {
+  min-width: 114px;
+}
+.count-bars > div {
+  padding: 10px 0;
+}
+.repeat-stat {
+  border-radius: 12px;
+  padding: 16px;
+  background: #f0edff;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.repeat-stat b {
+  color: #5733c2;
+  display: block;
+  font-size: 24px;
+  letter-spacing: -0.6px;
+}
+.digit-map table {
+  border-collapse: separate;
+  border-spacing: 4px;
+  width: 100%;
+  font-size: 13px;
+}
+.digit-map th,
+.digit-map td {
+  border: 0;
+  text-align: center;
+  border-radius: 8px;
+  padding: 8px;
+}
+.digit-map td {
+  width: 25%;
+  font-weight: 600;
+}
+@media (max-width: 860px) {
+  .compare-values {
+    gap: 12px;
+  }
+  .compare-values div:last-child {
+    padding: 0 0 0 14px;
+  }
+  .insight-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .insight-nav .tabs {
+    gap: 0;
+  }
+  .insight-nav .tabs button {
+    flex: 1;
+    padding: 9px 2px;
+    font-size: 12px;
+  }
+  .comparison .heading {
+    flex-wrap: wrap;
+  }
+  .compare-values {
+    grid-template-columns: 1fr 1fr;
+    padding: 14px;
+    gap: 14px 6px;
+  }
+  .compare-values div:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .compare-values > svg {
+    display: none;
+  }
+  .compare-values span {
+    display: block;
+    font-size: 11px;
+  }
+  .compare-values div b {
+    font-size: 18px;
+  }
+  .compare-values div:last-child {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0;
+    border: 0;
+  }
+  .compare-values > .number-chip {
+    width: 50px;
+    height: 50px;
+    font-size: 18px;
+  }
+  .insights .snapshot-meta {
+    font-size: 12px;
+  }
+  .pair-list > div,
+  .change-list button,
+  .count-bars > div {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .change-list button {
+    padding: 6px 2px;
+  }
+  .change-list strong,
+  .count-bars strong,
+  .pair-list strong {
+    font-size: 12px;
+    min-width: 36px;
+  }
+  .count-bars strong,
+  .pair-list strong {
+    min-width: 70px;
+  }
+  .count-bars > div > span:first-child {
+    min-width: 94px;
+  }
+  .digit-map th,
+  .digit-map td {
+    padding: 7px 2px;
+  }
+  .digit-map table {
+    font-size: 12px;
+  }
+}
