@@ -67,3 +67,27 @@
 .dark .long { background: #502434; color: #ffbace; }
 .dark .check-status i { box-shadow: 0 0 0 4px var(--raised); }
 .dark .skeleton .placeholder-hero, .dark .skeleton i { background: var(--raised); }
+
+/* Reveal the new page from the switch, leaving the old snapshot underneath. */
+@media (prefers-reduced-motion: no-preference) {
+  .theme-reveal::view-transition-old(root),
+  .theme-reveal::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  .theme-reveal::view-transition-new(root) {
+    animation: theme-wave 540ms cubic-bezier(.22,.75,.26,1) both;
+  }
+  .theme-switch button span::before {
+    transition: transform 420ms cubic-bezier(.34,1.56,.64,1), box-shadow 300ms, background-color 300ms;
+  }
+  .dark .theme-switch button span::before { transform: rotate(-35deg) scale(1.15); }
+  .archive-page .theme-switch button { justify-content: flex-start; }
+  .archive-page .theme-switch button span { transition: transform 360ms cubic-bezier(.34,1.45,.64,1); }
+  .archive-page .theme-switch button[aria-checked=true] span { transform: translateX(16px); }
+  .theme-switch button:active { transform: scale(.95); }
+}
+@keyframes theme-wave {
+  from { clip-path: circle(0 at var(--theme-origin)); }
+  to { clip-path: circle(var(--theme-radius) at var(--theme-origin)); }
+}
