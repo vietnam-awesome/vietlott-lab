@@ -1,0 +1,48 @@
+{
+  "power655": {
+    "official_through": 1442,
+    "reference_through": 1442,
+    "official_extra": [],
+    "prizes": {
+      "01442": {
+        "amounts": [
+          102002808000,
+          7296035500,
+          40000000,
+          500000,
+          50000
+        ],
+        "counts": [
+          0,
+          0,
+          22,
+          1442,
+          28688
+        ],
+        "gross_vnd": 3035400000
+      }
+    }
+  },
+  "mega645": {
+    "official_through": 1607,
+    "reference_through": 1607,
+    "official_extra": [],
+    "prizes": {
+      "01607": {
+        "amounts": [
+          23449764000,
+          10000000,
+          300000,
+          30000
+        ],
+        "counts": [
+          1,
+          24,
+          1253,
+          21205
+        ],
+        "gross_vnd": 24701814000
+      }
+    }
+  }
+}

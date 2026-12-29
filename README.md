@@ -4,28 +4,57 @@
 
 Dự án nghiên cứu độc lập của cộng đồng, không đại diện cho Vietlott. Các kết quả dưới đây chỉ mô tả dữ liệu quá khứ.
 
-## Kết quả đầu tiên
+## Khám phá trên dashboard
 
-Mỗi giá trị là số lượng số chính trùng trung bình trên một kỳ kiểm tra. Các mốc dưới đây giữ nguyên theo lần phân tích đầu tiên. Dashboard và [báo cáo JSON](data/report.json) cập nhật theo dữ liệu mới.
+- **Ngày vắng mặt** tính từ lần xuất hiện gần nhất của từng số đến ngày quay mới nhất của sản phẩm. Một số xuất hiện trong kỳ đó có giá trị 0 ngày. Chọn một ô để xem ngày gần nhất, số ngày, số kỳ đã vắng và tần suất.
+- **Tần suất** đếm số lần xuất hiện trong 10, 30, 100, 500 kỳ hoặc toàn bộ lịch sử. Màu thay đổi theo khoảng đang xem. Bộ lọc này không cắt ngắn lịch sử dùng để tính ngày vắng mặt.
+- **Top 10** xếp theo chỉ số đang xem. Nếu bằng nhau, số nhỏ hơn đứng trước. Bạn có thể đổi thứ tự ma trận hoặc mở 10 kỳ gần nhất để kiểm tra kết quả.
+- **Tính cả số đặc biệt** chỉ có ở Power 6/55. Mặc định ma trận và Top 10 tính 6 số chính. Khi bật, số đặc biệt cũng được tính cho cả ngày vắng mặt và tần suất. Ví dụ ở kỳ #01442, số 32 vắng 102 ngày nếu chỉ tính 6 số chính và 30 ngày nếu tính thêm số đặc biệt.
+- **Kiểm chứng** tách riêng các giá trị trung bình và dải tham chiếu trong mục có thể mở rộng. Mọi phép kiểm chứng luôn dùng 6 số chính.
+
+Phần thống kê tương tác chạy bằng JavaScript thuần trong [statistics.mjs](statistics.mjs) và [app.js](app.js). Cách tính ngày theo mốc kỳ cuối và cách sắp thứ tự tham khảo [Vietlott Data](https://vietvudanh.github.io/vietlott-data/) và [DaysSince trong mã Go](https://github.com/vietvudanh/vietlott-data/blob/main/crawler/internal/render/stats.go). Crawler, đối chiếu nguồn, kiểm thử và tạo báo cáo đều dùng JavaScript trên Node.js 24.
+
+## Kết quả nghiên cứu
+
+Mỗi giá trị là số lượng số chính trùng trung bình trên một kỳ kiểm tra. Bảng dưới dùng lịch sử từ kỳ 00001 cho cả hai sản phẩm. Dashboard và [báo cáo JSON](data/report.json) cập nhật theo dữ liệu mới.
 
 | Sản phẩm | Kỳ cuối | Kỳ kiểm tra | 6 số hay ra | 6 số ít ra | Kỳ vọng ngẫu nhiên | Dải tham chiếu 95% |
 |---|---|---:|---:|---:|---:|---:|
 | [Power 6/55](data/power655.csv) | 26/12/2026 | 1.342 | 0,648 | 0,651 | 0,655 | 0,616–0,693 |
-| [Mega 6/45](data/mega645.csv) | 27/12/2026 | 1.310 | 0,811 | 0,783 | 0,800 | 0,758–0,842 |
+| [Mega 6/45](data/mega645.csv) | 27/12/2026 | 1.507 | 0,806 | 0,793 | 0,800 | 0,760–0,840 |
 
 Cả hai cách chọn đều nằm trong dải biến động dự kiến ở từng sản phẩm. Dữ liệu này chưa cho thấy lợi thế rõ ràng của việc chọn theo tần suất. Phép thử không đo lợi nhuận, xác suất trúng Jackpot hay tính công bằng của toàn bộ quy trình quay số.
 
 ## Chạy trên máy
 
-Dùng Python 3.10 trở lên với cơ sở múi giờ IANA. Trên Windows có thể cần cài thêm `tzdata`. Với dữ liệu đã lưu, các lệnh sau chạy ngoại tuyến từ thư mục gốc.
+Cài **Node.js 24** kèm npm. Chạy các lệnh sau ở thư mục gốc. Sau khi cài các gói theo lockfile, kiểm thử và tạo lại báo cáo đều chạy ngoại tuyến.
 
 ```sh
-python3 -m unittest discover -s tests -v
-python3 research.py
-python3 -m http.server 8000 --bind 127.0.0.1
+npm ci --ignore-scripts
+npm test
+npm run build
+npm run serve
 ```
 
-Mở [dashboard](http://127.0.0.1:8000/). Chuyển sản phẩm hoặc xem 10, 30, 100, 500 kỳ và toàn bộ lịch sử. Màu thể hiện tần suất tương đối trong khoảng đã chọn. Mỗi ô cũng ghi số lần xuất hiện. Bộ lọc chỉ thay đổi bảng tần suất. Phép kiểm chứng luôn dùng toàn bộ lịch sử với cửa sổ 100 kỳ.
+Mở [dashboard](http://127.0.0.1:8000/). Máy chủ Node.js lắng nghe trên 127.0.0.1 và chỉ phục vụ tài nguyên của dashboard cùng trang kiểm tra giao diện. Đặt biến môi trường `PORT` để đổi cổng.
+
+| Lệnh | Tác dụng | Dùng mạng ngoài |
+|---|---|---|
+| `npm start` | Đồng bộ kỳ mới và đối chiếu với nguồn dự phòng | Có |
+| `npm run audit:draws` | Đọc lại toàn bộ lịch sử từ kỳ đầu | Có |
+| `npm run build` | Tạo lại report.json từ CSV và sources.json | Không |
+| `npm run build -- --source-dir /path/to/jsonl` | Nhập hai tệp JSONL trên máy để đối chiếu | Không |
+| `npm test` | Kiểm tra crawler bằng dữ liệu mẫu, kiểm chứng thống kê và máy chủ | Không |
+
+### Tổ chức mã nguồn
+
+Quy trình tham khảo [arcade-crawler](https://github.com/hoangsvit/arcade-crawler) với Node.js 24, Crawlee, các mô-đun tách theo nhiệm vụ và GitHub Actions. Bảng Vietlott có sẵn trong HTML, nên crawler dùng BasicCrawler, fetch và Cheerio. Chromium chỉ phục vụ kiểm tra giao diện trong CI.
+
+- [src/main.js](src/main.js) điều phối các chế độ chạy, kiểm tra cả hai sản phẩm rồi ghi qua tệp tạm.
+- [src/crawler.js](src/crawler.js) quản lý hàng đợi trong bộ nhớ. Giới hạn hai yêu cầu đồng thời, tối đa hai lần thử lại sau lỗi tạm thời, thời gian tải 15 giây mỗi lần và 4 MB mỗi phản hồi.
+- [src/extractors.js](src/extractors.js) đọc HTML, JSON kết quả và cơ cấu giải thưởng.
+- [src/draws.js](src/draws.js) kiểm tra ngày theo giờ Việt Nam, mã kỳ, nguồn dự phòng và tính nhất quán với lịch sử.
+- [src/research.js](src/research.js) tạo các cửa sổ thống kê và kiểm chứng theo thứ tự thời gian. Mã đọc CSV và tính tần suất dùng chung với dashboard.
 
 ## Phương pháp
 
@@ -38,25 +67,37 @@ Dải 95% dùng xấp xỉ chuẩn cho từng phương pháp riêng lẻ. Các k
 
 ## Dữ liệu
 
-Nguồn là [vietvudanh/vietlott-data](https://github.com/vietvudanh/vietlott-data/tree/main/data) theo [giấy phép đi kèm](data/LICENSE). Bản đầu sử dụng hai tệp sau.
+### Nguồn chính và phạm vi
 
-| Nguồn | Git blob | Phạm vi ban đầu |
-|---|---|---|
-| power655.jsonl | `a890f72295dfb1660c9fd1b39b2b9ed1015ca1da` | #00001–#01442 |
-| power645.jsonl | `a676846197f7a411803761b25a8db171af4b312b` | #00198–#01607 |
+Vietlott Lab tự đọc bảng kết quả công khai trên **vietlott.vn**. Lần thu thập toàn bộ dưới đây bổ sung 197 kỳ Mega trước ngày 25/10/2017, nên chỉ số Mega thay đổi so với báo cáo ban đầu.
 
-Mega bắt đầu từ kỳ 198 do giới hạn của nguồn. CSV lưu mã kỳ, ngày tại Việt Nam, 6 số chính tăng dần và cột bonus (trống với Mega). Tệp JSON lưu tần suất theo thứ tự 01 đến N. Ứng dụng chỉ tải tệp JSON khi mở trang.
+| Sản phẩm | Lịch sử chính thức | Phạm vi đã tải lần đầu từ Vietlott | Nguồn đối chiếu |
+|---|---|---|---|
+| Power 6/55 | [Bảng kết quả](https://vietlott.vn/vi/san-pham/power-6-55/ket-qua.html) | #00001–#01442, từ 01/08/2017 | [power655.jsonl](https://github.com/vietvudanh/vietlott-data/blob/main/data/power655.jsonl) từ #00001 |
+| Mega 6/45 | [Bảng kết quả](https://vietlott.vn/vi/san-pham/mega-6-45/ket-qua.html) | #00001–#01607, từ 20/07/2016 | [power645.jsonl](https://github.com/vietvudanh/vietlott-data/blob/main/data/power645.jsonl) từ #00198 |
 
-**Hiệu chỉnh Power #00944.** Bản nguồn ban đầu ghi trùng dữ liệu Mega ngày 23/09/2022. [Kết quả Power ngày 14/10/2023](https://vietnambiz.vn/ket-qua-vietlott-power-655-ngay-14102023-jackpot-2-hon-5-ty-dong-tim-thay-chu-nhan-moi-2023101419117252.htm) là 08, 23, 30, 34, 38, 47 và số đặc biệt 10. Chỉ thay khi mã kỳ, ngày và toàn bộ dãy số sai đều trùng khớp. Giữ nguyên bản ghi Mega.
+Nguồn thứ hai là [vietvudanh/vietlott-data](https://github.com/vietvudanh/vietlott-data) theo [giấy phép đi kèm](data/LICENSE). Repo này cũng thu thập dữ liệu Vietlott, nên việc khớp hai bản ghi chủ yếu giúp phát hiện lỗi thu thập, lưu trữ hoặc xử lý.
 
-### Đồng bộ
+**Ngoại lệ Power #00944.** Bản dự phòng ban đầu ghi trùng kỳ Mega 23/09/2022. Chỉ khi mã, ngày và toàn bộ bộ số sai trùng khớp, bộ đọc JSONL mới dùng kết quả [14/10/2023](https://vietnambiz.vn/ket-qua-vietlott-power-655-ngay-14102023-jackpot-2-hon-5-ty-dong-tim-thay-chu-nhan-moi-2023101419117252.htm) đã xác minh. Ngoại lệ không áp dụng cho CSV hay kết quả chính thức.
 
-- Chạy `python3 research.py --refresh` để lấy hai tệp từ GitHub hoặc dùng `python3 research.py --source-dir /path/to/jsonl` với bản tải sẵn.
-- Chương trình kiểm tra mã kỳ liên tục, ngày tăng dần, lịch quay, phạm vi số, số trùng và số đặc biệt. Nếu dữ liệu cũ bị sửa hoặc bị cắt ngắn, chương trình dừng trước khi ghi. Cần đối chiếu nguồn và thêm kiểm thử trước khi chấp nhận thay đổi lịch sử.
-- GitHub Actions kiểm tra PR và các lần push lên main. Lịch đồng bộ chạy lúc 20:37 giờ Việt Nam mỗi ngày hoặc chạy thủ công trên main. Chỉ các tệp CSV và JSON đã qua kiểm tra được ghi vào main. Nhánh cần cho phép GitHub Actions ghi dữ liệu. Kỳ mới có thể xuất hiện trễ nếu nguồn chưa cập nhật.
+### Cách đồng bộ và đối chiếu
+
+- `npm start` đọc trang kết quả mới nhất, lùi từng trang đến kỳ đã xác nhận trước đó nếu cần, rồi lấy kết quả kỳ gần nhất từ [Power](https://media.vietlott.vn/vlp-results/draws/results/power655.json) hoặc [Mega](https://media.vietlott.vn/vlp-results/draws/results/mega645.json). Chỉ chấp nhận JSON đã hoàn tất quay. Sau đó tải JSONL để so sánh các kỳ chung theo mã, ngày, sáu số chính và số đặc biệt.
+- Nếu Vietlott bị lỗi hoặc chậm cập nhật, chương trình dùng các kỳ mới hợp lệ từ JSONL và đánh dấu chờ xác nhận. Khi Vietlott trở lại, các kỳ này được kiểm tra lại. Nếu JSONL lỗi, kết quả chính thức vẫn được lưu. Hai nguồn cùng lỗi, thiếu mã kỳ hoặc kết quả hợp lệ mâu thuẫn sẽ dừng cả đợt trước khi ghi. Xem lỗi trong Actions và đối chiếu bản gốc trước khi sửa.
+- `npm run audit:draws` đọc lại tất cả trang lịch sử với khoảng nghỉ một giây giữa hai trang của mỗi sản phẩm. Lệnh này cần truy cập được kho lịch sử chính thức. Chạy thủ công khi cần kiểm tra lại dữ liệu cũ.
+- `npm run build -- --source-dir /path/to/jsonl` nhập hai tệp đối chiếu đã tải sẵn vào bản sao hiện có, giữ nguyên 197 kỳ đầu Mega. `npm run build` chỉ tạo lại báo cáo từ dữ liệu trong repo.
+- GitHub Actions kiểm tra PR và các lần push lên main. Lịch đồng bộ chạy lúc 20:37 giờ Việt Nam mỗi ngày hoặc chạy thủ công trên main. Nhánh cần cho phép GitHub Actions ghi các tệp dữ liệu đã qua kiểm tra. Lịch chạy không bảo đảm nguồn đã có kết quả ngay.
+
+### Định dạng và giới hạn
+
+CSV lưu mã kỳ, ngày tại Việt Nam, 6 số chính tăng dần và cột bonus (trống với Mega). Dashboard tải [report.json](data/report.json) và CSV của sản phẩm đang chọn. Mỗi CSV được giữ trong bộ nhớ đến khi tải lại trang. Nếu kỳ cuối trong CSV khác báo cáo, ứng dụng báo lỗi để tránh trộn hai bản dữ liệu. Thuộc tính `source` cho biết kỳ mới nhất đã được Vietlott xác nhận hay chưa, có khớp nguồn phụ hay không và số kỳ còn chờ.
+
+[sources.json](data/sources.json) ghi mốc liên tục cuối cùng từ Vietlott (`official_through`), các kỳ chính thức sau khoảng trống (`official_extra`) và mốc của nguồn phụ (`reference_through`, tính từ kỳ đầu của nguồn đó). Mốc đã ghi nhận được giữ qua các lần nguồn gián đoạn.
+
+Trường `prizes` chỉ lưu những kỳ có thông tin thưởng hợp lệ từ JSON chính thức trong lúc đồng bộ. Hai mảng `amounts` (đồng) và `counts` (lượt trúng) theo thứ tự Jackpot 1, Jackpot 2 (hoặc một Jackpot cho Mega), Nhất, Nhì, Ba. `gross_vnd` là tổng thưởng ước tính trước thuế, cộng một lần mỗi quỹ Jackpot có người trúng và nhân tiền từng giải cố định với số lượt trúng. Không dùng giá trị Jackpot dự kiến của kỳ kế tiếp. Bảng lịch sử không chứa chi tiết trả thưởng hay địa phương trúng giải, nên không suy diễn các trường thiếu hoặc xem chúng là số 0.
 
 ## Hướng nghiên cứu tiếp theo
 
 - So sánh tần suất cực đại và khoảng chờ với mô phỏng rút số không hoàn lại.
 - Đo mức ổn định qua các giai đoạn và so sánh mô hình trên cùng các kỳ chưa quan sát.
-- Thu thập thêm giá trị giải và số lượt trúng từng hạng để nghiên cứu Jackpot. Chỉ từ kết quả quay không thể kết luận người chơi thường mua bộ số nào.
+- Mở rộng lịch sử tiền thưởng khi có thêm nguồn chính thức. Chỉ từ kết quả quay không thể kết luận người chơi thường mua bộ số nào.
