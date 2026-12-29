@@ -10,6 +10,7 @@ import {
   CircleCheck,
   Grid2X2,
   Trophy,
+  Sparkles,
   CalendarDays,
   Clock3,
   ChartColumnIncreasing,
@@ -151,14 +152,22 @@ export function ResultHero({game, latest, official, status, heading, live, archi
 
 function Overview({game, data, live, heading}) {
   const latest = live.result?.recent[0] ?? data.recent[0];
-  const count = data.windows.at(-1).size;
   const official = !!live.result || data.source.official;
   const status = official ? 'Vietlott' : data.source.pair ? 'Đã khớp giải đặc biệt' : 'Nguồn dự phòng';
   return (
-    <>
+    <div className="draw-overview">
       <ResultHero game={game} latest={latest} official={official} status={status}
         heading={heading} live={!!live.result} />
       <Updates live={live} game={game} />
+    </div>
+  );
+}
+
+function GameNotes({game, data, live}) {
+  const latest = live.result?.recent[0] ?? data.recent[0];
+  const count = data.windows.at(-1).size;
+  return (
+    <div className="game-notes">
       <details key={game} className="play-guide">
         <summary>Cách chơi {games[game][0]}</summary>
         {guides[game].map(line => <p key={line}>{line}</p>)}
@@ -166,17 +175,16 @@ function Overview({game, data, live, heading}) {
       {latest.id !== data.recent[0].id && (
         <p className="note cutoff">
           <Info size={16} />
-          Kết quả mới nhất #{latest.id}. Thống kê và CSV đã đồng bộ đến kỳ #{data.recent[0].id}.
+          Thống kê và CSV đến kỳ #{data.recent[0].id}.
         </p>
       )}
       {data.missing > 0 && (
-        <p className="note">
-          <Info size={16} />
-          Có {fmt(count)} kỳ trong kho. Thiếu {fmt(data.missing)} mã kỳ trong khoảng đã thu thập. Thống kê chỉ
-          tính những kỳ có dữ liệu.
-        </p>
+        <details className="coverage">
+          <summary>Dữ liệu thiếu {fmt(data.missing)} kỳ</summary>
+          <p>Thống kê dựa trên {fmt(count)} kỳ đã lưu. Không tính các kỳ thiếu kết quả.</p>
+        </details>
       )}
-    </>
+    </div>
   );
 }
 
@@ -442,13 +450,6 @@ function Research({test}) {
 }
 
 function Forecast({game, recent, ledger, next, stale}) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    setNow(Date.now());
-    if (!next) return;
-    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, next.at - Date.now()));
-    return () => clearTimeout(timer);
-  }, [next?.at]);
   const forecast = forecastFor(game, recent, ledger, next);
   const rows = scored(game, recent, ledger);
   function proof(row) {
@@ -471,30 +472,36 @@ function Forecast({game, recent, ledger, next, stale}) {
   }
   return (
     <section className="panel eplus">
-      <h2>Dự đoán ePlus{forecast && ' · Kỳ #' + forecast.id}</h2>
+      <div className="forecast-heading">
+        <h2><Sparkles size={17} />Dự đoán ePlus{forecast && <span>Kỳ #{forecast.id}</span>}</h2>
+      </div>
       {forecast ? (
         <>
-          {game === 'keno' && <p>{forecast.picks.length === 10 ? 'Bậc 10 · Dò với 20 số quay ra' : 'Bản cũ dự đoán cả 20 số quay ra'}</p>}
+          {game === 'keno' && forecast.picks.length !== 10 && <small>Bản cũ · 20 số</small>}
           <Results game={game} values={forecast.picks} />
-          <p>{forecast.record ? proof(forecast.record) : 'Tạm tính · Chưa chốt'} · 30 kỳ đến #{forecast.through}</p>
-          {stale ? <p role="status">Chưa lấy được kết quả mới hơn #{recent[0].id}. Mã kỳ dự đoán có thể đã qua.</p> : forecast.schedule ? (
-            <p>{forecast.schedule.at > now ? 'Dự kiến quay ' + forecast.schedule.stamp + ' (VN)' :
-              'Đã đến giờ quay · Giữ bộ số đến khi có kết quả.'}</p>
-          ) : <p>Mã kỳ suy ra từ dữ liệu hiện có. Lịch dự kiến chưa xác nhận mã kỳ.</p>}
+          <div className="forecast-meta">
+            <span>{forecast.record ? proof(forecast.record) : 'Tạm tính'}</span>
+            <span>30 kỳ đến #{forecast.through}</span>
+          </div>
+          {stale && <small role="status">Dữ liệu có thể chậm. Kỳ dự đoán có thể đã qua.</small>}
         </>
       ) : <p>Cần đủ 30 kỳ để tính bộ số.</p>}
-      <details>
+      <details className="method">
         <summary>Công thức ePlus</summary>
+        {!forecast?.schedule && <p>Mã dự đoán là mã kế tiếp trong dữ liệu hiện có. Lịch dự kiến chưa xác nhận mã kỳ.</p>}
         <p>Chỉ chấm dự đoán đã công bố trước giờ quay. Tần suất cũ không làm tăng xác suất trúng.</p>
         <p>Điểm = 60% × số lần xuất hiện trong 10 kỳ / 10 + 40% × số lần xuất hiện trong 30 kỳ / 30.</p>
         <p>{game === 'bingo18' ? 'Xếp hạng cả bộ ba, giữ số lặp và bỏ qua thứ tự.' :
             game === 'max3dpro' ? 'Xếp hạng riêng từng vị trí của cặp Đặc biệt.' : 'Chọn các số có điểm cao nhất.'} Nếu bằng điểm, ưu tiên số xuất hiện gần hơn rồi đến số nhỏ hơn.
           Số đặc biệt tính riêng. Keno và Bingo18 tính lại sau mỗi kết quả mới. Bộ số có thể trùng kỳ trước.</p>
       </details>
-      {!rows.length ? <p>Chưa có kỳ đủ điều kiện đối chiếu.</p> : <details className="scores">
+      {!rows.length ? <details className="empty-scores"><summary>Đối chiếu</summary>
+        <p>Chưa có kỳ đủ điều kiện đối chiếu. Chỉ tính bộ số đã chốt trước giờ quay.</p>
+      </details> : <details className="scores">
         <summary>
-          Đã chấm {rows.length}/{Math.min(30, recent.length)} kỳ gần nhất · Trùng {hits}/{total} {unit} ({(100 * hits / total).toLocaleString('vi-VN', {maximumFractionDigits: 2})}%)
+          Đối chiếu {rows.length} kỳ ({(100 * hits / total).toLocaleString('vi-VN', {maximumFractionDigits: 2})}%)
         </summary>
+        <p>Trùng {hits}/{total} {unit} trên {rows.length} kỳ đủ điều kiện trong {Math.min(30, recent.length)} kỳ gần nhất.</p>
         {extra && <p>Số đặc biệt trùng {rows.filter(r => r.bonus).length}/{rows.length} kỳ.</p>}
         {game === 'bingo18' && <p>Đúng tổng {rows.filter(r => r.sameTotal).length}/{rows.length} kỳ · Đúng nhóm {rows.filter(r => r.sameGroup).length}/{rows.length} kỳ</p>}
         <p>Kỳ chỉ có ngày quay cần bản ghi từ trước ngày đó. {game === 'max3dpro' ? 'Đối chiếu từng bộ theo đúng vị trí.' : 'Mỗi số chỉ được ghép một lần, không xét thứ tự.'} Tỷ lệ trên tính theo số phần tử trùng, không phải tỷ lệ trúng giải.</p>
@@ -700,6 +707,7 @@ function Dashboard({heading, game, data, view, section, auto, setAuto, refresh})
         <Forecast game={game} recent={live.result?.recent ?? data.recent} stale={live.error || live.offline}
           ledger={data.forecasts ?? {}} next={live.result?.next} />
       )}
+      <GameNotes game={game} data={data} live={live} />
       {view === 'analysis' ? (
         <Analysis game={game} data={data} view={section} />
       ) : view === 'history' ? (

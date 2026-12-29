@@ -134,7 +134,6 @@ function RetryCountdown({at}) {
   const seconds = useSecondsUntil(at);
   return (
     <span className="upcoming retry-clock">
-      <Clock3 size={15} />
       Kiểm tra lại sau <b>{seconds} giây</b>
     </span>
   );
@@ -160,7 +159,9 @@ function NextDraw({game, next}) {
   return (
     <span className={official ? 'upcoming draw-time' : 'draw-time estimated'}>
       <Clock3 size={15} />
-      <span>{official ? 'Kỳ #' + next.id : 'Lịch dự kiến'} · {drawTime(at)} (VN)</span>
+      <span className="draw-label"><strong>{official ? 'Kỳ #' + next.id : 'Lịch dự kiến'}</strong>
+        <span>{drawTime(at)} (VN)</span>
+      </span>
       <b aria-label="Thời gian còn lại">{countdown}</b>
     </span>
   );
@@ -175,7 +176,7 @@ export function Updates({live, game}) {
         ? 'Chưa xác nhận được kỳ #' + live.waiting
         : result
           ? 'Giữ kết quả đã xác nhận lúc'
-          : 'Chưa xác nhận được · dùng dữ liệu kho'
+          : 'Đang dùng dữ liệu kho'
       : drawing
         ? live.inProgress || !live.waiting
           ? 'Đang quay · chờ xác nhận'
@@ -189,13 +190,15 @@ export function Updates({live, game}) {
             : 'Dữ liệu kho';
   return (
     <div className="updates">
+      {!import.meta.env.SSR && <NextDraw game={game} next={result?.next} />}
+      <div className="sync-status">
       <span className="check-status" role="status">
         <i className={error || offline ? 'warning' : result && !drawing ? 'good' : ''} />
         {message}{' '}
         {result && !offline && !loading && !drawing && !live.waiting && clock.format(result.checked)}
       </span>
-      {!import.meta.env.SSR && <NextDraw game={game} next={result?.next} />}
       {auto && live.retryAt && !offline && <RetryCountdown at={live.retryAt} />}
+      </div>
       <div className="update-buttons">
         <button
           onClick={live.toggle}
@@ -204,11 +207,11 @@ export function Updates({live, game}) {
           aria-label="Tự động cập nhật"
         >
           {auto ? <Pause size={14} /> : <Play size={14} />}
-          {auto ? (result?.next ? 'Theo giờ quay' : 'Tự động') : 'Đã tạm dừng'}
+          <span>{auto ? 'Tự động' : 'Đã dừng'}</span>
         </button>
-        <button onClick={live.refresh} disabled={loading || offline} className={loading ? 'checking' : ''}>
+        <button aria-label="Làm mới" title="Làm mới" onClick={live.refresh} disabled={loading || offline} className={loading ? 'checking' : ''}>
           <RefreshCw size={15} />
-          Làm mới
+          <span>Làm mới</span>
         </button>
       </div>
     </div>

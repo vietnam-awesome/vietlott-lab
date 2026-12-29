@@ -128,7 +128,10 @@ try {
           await summary.click();
           assert.ok(await page.locator('.eplus article').count() > 0);
         } else {
+          const empty = page.locator('.empty-scores summary');
+          await empty.click();
           assert.match(await page.locator('.eplus').innerText(), /Chưa có kỳ đủ điều kiện/);
+          await empty.click();
         }
       }
       const guide = page.locator('.play-guide');
@@ -145,6 +148,13 @@ try {
         await page.setViewportSize({width, height: 900});
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         assert.ok(overflow <= 0, [game, view, width, overflow].join(' '));
+        if (width <= 390 && view === 'analysis') {
+          await page.evaluate(() => scrollTo(0,0));
+          const schedule = await page.locator('.draw-time').boundingBox();
+          const picks = await page.locator('.eplus .balls').boundingBox();
+          assert.ok(schedule.y + schedule.height <= picks.y);
+          assert.ok(picks.y + picks.height < 844, game + ' mobile forecast');
+        }
       }
       assert.equal(new URL(page.url()).pathname, '/' + routeFor(game, view).path);
       if (view === 'history') assert.equal(await page.locator('.draw').count(), 30);
