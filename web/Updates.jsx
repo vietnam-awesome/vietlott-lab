@@ -1,3 +1,4 @@
+import {nextSlot, drawTime} from '../src/schedule.js';
 import React, {useEffect, useRef, useState} from 'react';
 import {Clock3, RefreshCw, Pause, Play} from 'lucide-react';
 import {fetchLatest, mergeRecent, delayUntilCheck, pendingDraw, retryDelay} from './live.js';
@@ -79,6 +80,10 @@ export function useUpdates(game, data, auto, setAuto) {
         }
       } finally {
         clearTimeout(timeout);
+        if (!pending && !verified.get(game)?.next) {
+          const now = Date.now();
+          delay = Math.min(delay, nextSlot(game, now) - now);
+        }
         if (request === controller) {
           if (pending) pendingByGame.set(game, pending);
           else pendingByGame.delete(game);
@@ -128,34 +133,40 @@ function useSecondsUntil(at) {
 function RetryCountdown({at}) {
   const seconds = useSecondsUntil(at);
   return (
-    <span className="upcoming">
+    <span className="upcoming retry-clock">
       <Clock3 size={15} />
       Kiểm tra lại sau <b>{seconds} giây</b>
     </span>
   );
 }
 
-function NextDraw({next, auto}) {
-  const remaining = useSecondsUntil(next.at);
-  if (remaining <= 0)
-    return (
-      <span className="upcoming">
-        {auto ? 'Đang chờ kết quả' : 'Đã đến giờ quay'} #{next.id}
-      </span>
-    );
+function NextDraw({game, next}) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const timer = setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, []);
+  const official = next?.at > now;
+  const at = official ? next.at : nextSlot(game, now);
+  const remaining = Math.ceil((at - now) / 1000);
   const countdown = [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60]
     .map((n) => String(n).padStart(2, '0'))
     .join(':');
   return (
-    <span className="upcoming">
+    <span className={official ? 'upcoming draw-time' : 'draw-time estimated'}>
       <Clock3 size={15} />
-      Kỳ #{next.id} · {next.stamp.slice(11, 16)} ngày {next.stamp.slice(8, 10)}/{next.stamp.slice(5, 7)}
-      {remaining < 86400 && <b aria-label="Thời gian còn lại">{countdown}</b>}
+      <span>{official ? 'Kỳ #' + next.id : 'Lịch dự kiến'} · {drawTime(at)} (VN)</span>
+      <b aria-label="Thời gian còn lại">{countdown}</b>
     </span>
   );
 }
 
-export function Updates({live}) {
+export function Updates({live, game}) {
   const {auto, loading, error, drawing, result, advanced, offline} = live;
   const message = offline
     ? 'Mất kết nối'
@@ -183,11 +194,8 @@ export function Updates({live}) {
         {message}{' '}
         {result && !offline && !loading && !drawing && !live.waiting && clock.format(result.checked)}
       </span>
-      {auto && live.retryAt && !offline ? (
-        <RetryCountdown at={live.retryAt} />
-      ) : (
-        result?.next && !drawing && !offline && <NextDraw next={result.next} auto={auto} />
-      )}
+      {!import.meta.env.SSR && <NextDraw game={game} next={result?.next} />}
+      {auto && live.retryAt && !offline && <RetryCountdown at={live.retryAt} />}
       <div className="update-buttons">
         <button
           onClick={live.toggle}

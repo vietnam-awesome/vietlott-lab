@@ -1070,3 +1070,16 @@ footer span {
 .play-guide p { margin: 0 16px 14px; line-height: 1.7; max-width: 88ch; }
 .balls.bingo18 { flex-wrap: wrap; }
 .balls.bingo18 > span { font-size: 14px; white-space: nowrap; }
+
+.draw-time {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.draw-time b { color: var(--violet); font-variant-numeric: tabular-nums; }
+.draw-time.estimated b { background: #eee9ff; border-radius: 6px; padding: 3px 7px; }
+.dark .draw-time.estimated b { background: var(--tint); }
+@media (max-width: 800px) {
+  .draw-time { width: 100%; order: 2; }
+}
