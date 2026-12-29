@@ -27,7 +27,7 @@ export async function renderPages(template, base, summaries, details, setHead, d
     $('#root').html(renderToStaticMarkup(createElement(App, {snapshot: {page, data}})));
     $('body > noscript').remove();
     $('#root .update-buttons, #root input[type=search]').remove();
-    $('#root button, #root select').attr('disabled', '');
+    $('#root main button, #root select').attr('disabled', '');
     $('#directory').html(directory);
     $('#page-footer').html(
       '<footer class="wrap"><span>Dự án nghiên cứu độc lập · Không đại diện cho Vietlott</span><a href="./">Trang chủ</a><a href="sitemap.xml">Sơ đồ trang</a></footer>',

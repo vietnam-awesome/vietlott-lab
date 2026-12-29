@@ -1,0 +1,69 @@
+/* beUI semantic theme, adapted from https://beui.dev/docs/theme (MIT). */
+.header-actions { display: flex; align-items: center; gap: 16px; }
+.theme-switch .switch { gap: 6px; }
+.theme-switch button { position: relative; }
+.theme-switch button::before { content: ''; position: absolute; inset: -9px -2px; }
+.theme-switch button span { display: grid; place-items: center; }
+.theme-switch button span::before {
+  content: ''; width: 9px; height: 9px; border-radius: 50%; background: #db8917;
+}
+.dark .theme-switch button span::before {
+  background: transparent; box-shadow: inset -3px -2px #5738bd;
+}
+@media (max-width: 570px) {
+  .header-actions { gap: 10px; }
+  .header-actions .github { padding: 7px; font-size: 12px; gap: 2px; }
+  .theme-switch label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+:root.dark {
+  color-scheme: dark;
+  --background: #151515;
+  --foreground: oklch(96% 0 0);
+  --card: #1c1c1c;
+  --muted-foreground: oklch(75% 0 0);
+  --border: rgb(255 255 255 / 0.13);
+  --primary: #f5f5f5;
+  --primary-foreground: #151515;
+  --muted: var(--muted-foreground);
+  --line: var(--border);
+  --violet: #c4b5fd;
+  --raised: #29282f;
+  --tint: #332c4b;
+  background: var(--background);
+  color: var(--foreground);
+}
+.dark :is(header,.panel,.archive-grid a,.games a,.github,select,.update-buttons button,.history-heading input) {
+  background: var(--card); color: var(--foreground);
+}
+.dark :is(header nav a,.tabs button,.tabs a,.switch,.updates,.focus) { color: var(--muted); }
+.dark :is(header nav a[aria-current],header nav a:hover,.tabs button[aria-checked=true],.tabs a[aria-current]) {
+  color: var(--violet);
+}
+.dark :is(.games a[aria-current],.games a:hover,.github:hover,.update-buttons button:hover,.update-buttons button[aria-pressed=true]) {
+  background: var(--tint); color: var(--violet); border-color: #8876cc;
+}
+.dark :is(.mark,.switch button[aria-checked=true],.focus strong,.download,.compare-values > .number-chip,.change-list button[aria-pressed=true] .number-chip) {
+  background: #694acb; color: white;
+}
+.dark :is(.tabs:not(.insight-nav .tabs),.focus,.bar:hover,.bar span,.compare-values,.track,.change-list button:hover,.change-list button[aria-pressed=true],.repeat-stat) {
+  background: var(--raised);
+}
+.dark .toolbar .tabs .pill { background: #413854; }
+.dark .focus b { color: var(--primary); }
+.dark :is(.bar b,.upcoming b,.number-chip,.repeat-stat b) { background: var(--tint); color: #dacfff; }
+.dark .compare-values div:last-child { border-color: var(--line); }
+.dark .insights .up { --accent: #53caa6; }
+.dark .insights .down { --accent: #ff8880; }
+.dark .matrix-grid button:is([aria-pressed=true],:hover) { outline-color: var(--violet); }
+.dark :is(.c0,.unknown) { background: #292933; color: #c7c6d6; }
+.dark .c1 { background: #362f54; color: #dbd2ff; }
+.dark .c2 { background: #48387b; color: #f1edff; }
+.dark .c3 { background: #634aa3; color: white; }
+.dark .c4 { background: #9574ed; color: #160c2d; }
+.dark .c5 { background: #c9b6ff; color: #221437; }
+.dark .now { background: #183e33; color: #88ebc1; }
+.dark .short { background: #203656; color: #a8d1ff; }
+.dark :is(.medium,.note.cutoff) { background: #433116; color: #ffd38b; }
+.dark .long { background: #502434; color: #ffbace; }
+.dark .check-status i { box-shadow: 0 0 0 4px var(--raised); }
+.dark .skeleton .placeholder-hero, .dark .skeleton i { background: var(--raised); }

@@ -67,7 +67,7 @@ try {
     await grid.first().click();
     assert.equal(await grid.first().getAttribute('aria-pressed'), 'true');
     if (game === 'power655') {
-      await page.getByRole('switch').click();
+      await page.locator('.toolbar').getByRole('switch').click();
       assert.equal(
         await grid.locator('small').evaluateAll((ns) => ns.reduce((s, n) => s + Number(n.textContent), 0)),
         70,
@@ -145,6 +145,21 @@ try {
     await page.locator('nav a[href="' + routeFor(game, 'analysis').path + '"]').click();
     console.log('Passed', game);
   }
+  await page.emulateMedia({colorScheme: 'dark'});
+  const theme = page.getByRole('switch', {name: 'Chế độ tối'});
+  await page.waitForSelector('html.dark');
+  await theme.click();
+  await page.waitForSelector('html:not(.dark)');
+  await page.goto(origin + '/power-6-55.html');
+  assert.equal(await theme.getAttribute('aria-checked'), 'false');
+  await theme.click();
+  await page.goto(origin + '/mega-6-45/lich-su/');
+  await page.waitForSelector('.update-buttons');
+  assert.equal(await theme.getAttribute('aria-checked'), 'true');
+  assert.equal(await page.locator('.panel').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(28, 28, 28)');
+  await theme.press('Space');
+  await page.reload();
+  await page.waitForSelector('html:not(.dark)');
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();
