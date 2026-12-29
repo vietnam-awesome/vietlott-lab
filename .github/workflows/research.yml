@@ -56,8 +56,23 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: write
+      pull-requests: write
     steps:
+      - name: Delete only the preview bot comment on close or merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/issues"
+          ids=$(gh api --paginate "$endpoint/$PR/comments?per_page=100" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- vietlott-lab:preview -->"))) | .id')
+          if [[ "$(gh api "$endpoint/$PR" --jq .state)" == closed ]]; then
+            for id in $ids; do
+              gh api -X DELETE "$endpoint/comments/$id"
+            done
+          fi
       - name: Remove this PR's preview artifacts
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.number }}
