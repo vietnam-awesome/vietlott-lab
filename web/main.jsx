@@ -75,6 +75,59 @@ function Results({game, values, full = false}) {
   );
 }
 
+export function Header({game, view}) {
+  return (
+    <header>
+      <div className="wrap">
+        <a className="brand" href="./">
+          <span className="mark" aria-hidden="true">
+            {Array.from({length: 9}, (_, i) => (
+              <i key={i} />
+            ))}
+          </span>
+          Vietlott <em>Lab</em>
+        </a>
+        <nav>
+          {Object.entries(views).map(([id, [text, Icon]]) => (
+            <a href={routeFor(game, id).path} aria-current={id === view ? 'page' : undefined} key={id}>
+              <Icon size={17} />
+              {text}
+            </a>
+          ))}
+        </nav>
+        <a className="github" href={repo}>
+          GitHub <ArrowUpRight size={16} />
+        </a>
+      </div>
+    </header>
+  );
+}
+
+export function ResultHero({game, latest, official, status, heading, live, archive = false}) {
+  const name = games[game][0];
+  const prefix = heading?.endsWith(name) ? heading.slice(0, -name.length) : '';
+  return (
+    <section className="hero">
+      <div>
+        <div className="eyebrow">{archive ? (
+          <a href={routeFor(game, 'history').path}>Lịch sử kết quả →</a>
+        ) : live ? 'KẾT QUẢ GẦN NHẤT' : 'KỲ CUỐI TRONG KHO'}</div>
+        <h1>
+          {prefix && <span className="page-context">{prefix}</span>}{name} <span>#{latest.id}</span>
+        </h1>
+        <div className="meta">
+          <CalendarDays size={15} />
+          {latest.time && latest.time + ' · '}
+          {date(latest.date)}
+          <i /> {official && <CircleCheck size={15} />}
+          {status}
+        </div>
+      </div>
+      <Results game={game} values={latest.values} />
+    </section>
+  );
+}
+
 function Overview({game, data, live, heading}) {
   const latest = live.result?.recent[0] ?? data.recent[0];
   const count = data.windows.at(-1).size;
@@ -82,22 +135,8 @@ function Overview({game, data, live, heading}) {
   const status = official ? 'Vietlott' : data.source.pair ? 'Đã khớp giải đặc biệt' : 'Nguồn dự phòng';
   return (
     <>
-      <section className="hero">
-        <div>
-          <div className="eyebrow">{live.result ? 'KẾT QUẢ GẦN NHẤT' : 'KỲ CUỐI TRONG KHO'}</div>
-          <h1>
-            {heading ?? games[game][0]} <span>#{latest.id}</span>
-          </h1>
-          <div className="meta">
-            <CalendarDays size={15} />
-            {latest.time && latest.time + ' · '}
-            {date(latest.date)}
-            <i /> {official && <CircleCheck size={15} />}
-            {status}
-          </div>
-        </div>
-        <Results game={game} values={latest.values} />
-      </section>
+      <ResultHero game={game} latest={latest} official={official} status={status}
+        heading={heading} live={!!live.result} />
       <Updates live={live} />
       {latest.id !== data.recent[0].id && (
         <p className="note cutoff">
@@ -705,29 +744,7 @@ export function App({snapshot}) {
   }, [game, attempt]);
   return (
     <>
-      <header>
-        <div className="wrap">
-          <a className="brand" href="./">
-            <span className="mark" aria-hidden="true">
-              {Array.from({length: 9}, (_, i) => (
-                <i key={i} />
-              ))}
-            </span>
-            Vietlott <em>Lab</em>
-          </a>
-          <nav>
-            {Object.entries(views).map(([id, [text, Icon]]) => (
-              <a href={routeFor(game, id).path} aria-current={id === view ? 'page' : undefined} key={id}>
-                <Icon size={17} />
-                {text}
-              </a>
-            ))}
-          </nav>
-          <a className="github" href={repo}>
-            GitHub <ArrowUpRight size={16} />
-          </a>
-        </div>
-      </header>
+      <Header game={game} view={view} />
       <main className="wrap">
         <div className="games">
           {Object.entries(games).map(([id, [label, color]]) => (

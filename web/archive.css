@@ -37,25 +37,10 @@
   font-weight: 600;
   font-size: 13px;
 }
-.archive-page header .wrap {
-  min-height: 72px;
-}
-.archive-page .games a {
-  height: auto;
-}
-.archive-result {
-  font-size: clamp(16px, 1.5vw, 21px);
-  font-weight: 600;
-  max-width: 57ch;
-  word-spacing: 4px;
-}
-.archive .hero a {
-  color: #372278;
-  background: white;
-  padding: 11px 16px;
-  border-radius: 10px;
-  font-weight: 600;
-  flex-shrink: 0;
+.archive .eyebrow a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .archive ol {
   list-style: none;
@@ -113,11 +98,6 @@
     font-size: 12px;
     padding: 10px 8px;
   }
-  .archive-page .github {
-    display: flex;
-    font-size: 12px;
-    padding: 8px;
-  }
 }
 .archive-grid strong::after {
   content: '';
@@ -128,7 +108,4 @@
   transform: rotate(45deg);
   align-self: center;
   margin-right: 3px;
-}
-.archive-page header .wrap {
-  padding-top: 0;
 }
