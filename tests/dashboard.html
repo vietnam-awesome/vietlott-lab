@@ -18,15 +18,48 @@ frame.onload = async () => {
     await new Promise(done => setTimeout(done, 25));
   }
   assert(!find('#content').hidden, 'Failed to load JSON');
-  for (const width of [320, 390, 1280]) {
+  for (const width of [320, 390, 768, 1280]) {
     frame.width = width;
     for (const [game, pool, balls] of [['mega645', 45, 6], ['power655', 55, 7]]) {
       find('button[value=' + game + ']').click();
+      for (let i = 0; i < 100 && find('#content').dataset.game !== game; i++) {
+        await new Promise(done => setTimeout(done, 20));
+      }
+      assert(find('#content').dataset.game === game, 'Failed to switch products');
+      find('#metric [value=days]').click();
+      assert(find('#period').hidden && !find('#gap-key').hidden, 'Wrong gap controls');
+      assert(find('#history').children.length === 10, 'Missing recent draws');
+      assert(find('#ranking').children.length === 10, 'Not a top ten');
+      assert(find('#bonus-control').hidden === (balls === 6), 'Wrong bonus toggle');
+      if (balls === 7) {
+        find('#bonus').click();
+        assert(page.querySelectorAll('#grid .now').length === 7, 'Missing bonus');
+        find('#bonus').click();
+      }
+      assert(page.querySelectorAll('#grid .now').length === 6, 'Wrong main count');
+      const grid = find('#grid');
+      const lastY = grid.lastElementChild.offsetTop;
+      const cols = [...grid.children].filter(tile => tile.offsetTop === lastY).length;
+      assert(cols === (width <= 720 ? 5 : pool / 5), 'Incomplete row at ' + width);
+      const order = find('#order');
+      order.value = 'metric';
+      order.dispatchEvent(new Event('change'));
+      assert(find('#grid b').textContent === find('#ranking b').textContent, 'Sort failed');
+      order.value = 'number';
+      order.dispatchEvent(new Event('change'));
+      assert(find('#grid b').textContent === '01', 'Number sort failed');
+      find('#grid button').click();
+      assert(find('#selection b').textContent === '01', 'Selection did not update');
+      find('#recent').open = true;
+      assert(page.documentElement.scrollWidth <= width, 'Gap overflow at ' + width);
+      find('#metric [value=count]').click();
+      assert(!find('#period').hidden && !find('#count-key').hidden, 'Wrong frequency controls');
       assert(find('#grid').children.length === pool, 'Wrong pool');
       assert(find('#balls').children.length === balls, 'Wrong bonus');
       assert(find('#csv').href.endsWith(game + '.csv'), 'Wrong CSV link');
       assert(find('#scores').children.length === 3, 'Missing backtest');
       assert(find('#verification').textContent, 'Missing verification status');
+      find('#study').open = true;
       const panel = find('#prize-panel');
       panel.open = !panel.hidden;
       if (panel.open) {

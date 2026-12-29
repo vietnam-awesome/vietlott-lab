@@ -4,6 +4,16 @@
 
 Dự án nghiên cứu độc lập của cộng đồng, không đại diện cho Vietlott. Các kết quả dưới đây chỉ mô tả dữ liệu quá khứ.
 
+## Khám phá trên dashboard
+
+- **Ngày vắng mặt** tính từ lần xuất hiện gần nhất của từng số đến ngày quay mới nhất của sản phẩm. Một số xuất hiện trong kỳ đó có giá trị 0 ngày. Chọn một ô để xem ngày gần nhất, số ngày, số kỳ đã vắng và tần suất.
+- **Tần suất** đếm số lần xuất hiện trong 10, 30, 100, 500 kỳ hoặc toàn bộ lịch sử. Màu thay đổi theo khoảng đang xem. Bộ lọc này không cắt ngắn lịch sử dùng để tính ngày vắng mặt.
+- **Top 10** xếp theo chỉ số đang xem. Nếu bằng nhau, số nhỏ hơn đứng trước. Bạn có thể đổi thứ tự ma trận hoặc mở 10 kỳ gần nhất để kiểm tra kết quả.
+- **Tính cả số đặc biệt** chỉ có ở Power 6/55. Mặc định ma trận và Top 10 tính 6 số chính. Khi bật, số đặc biệt cũng được tính cho cả ngày vắng mặt và tần suất. Ví dụ ở kỳ #01442, số 32 vắng 102 ngày nếu chỉ tính 6 số chính và 30 ngày nếu tính thêm số đặc biệt.
+- **Kiểm chứng** tách riêng các giá trị trung bình và dải tham chiếu trong mục có thể mở rộng. Mọi phép kiểm chứng luôn dùng 6 số chính.
+
+Phần thống kê tương tác chạy bằng JavaScript thuần trong [statistics.mjs](statistics.mjs) và [app.js](app.js). Cách tính ngày theo mốc kỳ cuối và cách sắp thứ tự tham khảo [Vietlott Data](https://vietvudanh.github.io/vietlott-data/) và [DaysSince trong mã Go](https://github.com/vietvudanh/vietlott-data/blob/main/crawler/internal/render/stats.go). Phần thu thập, đối chiếu và tạo báo cáo ngoại tuyến vẫn chạy bằng Python.
+
 ## Kết quả nghiên cứu
 
 Mỗi giá trị là số lượng số chính trùng trung bình trên một kỳ kiểm tra. Bảng dưới dùng lịch sử từ kỳ 00001 cho cả hai sản phẩm. Dashboard và [báo cáo JSON](data/report.json) cập nhật theo dữ liệu mới.
@@ -17,15 +27,16 @@ Cả hai cách chọn đều nằm trong dải biến động dự kiến ở t�
 
 ## Chạy trên máy
 
-Dùng Python 3.10 trở lên với cơ sở múi giờ IANA. Trên Windows có thể cần cài thêm `tzdata`. Với dữ liệu đã lưu, các lệnh sau chạy ngoại tuyến từ thư mục gốc.
+Dùng Python 3.10 trở lên với cơ sở múi giờ IANA. Trên Windows có thể cần cài thêm `tzdata`. Dùng Node.js 24 để kiểm thử JavaScript. Không cần cài gói npm. Với dữ liệu đã lưu, các lệnh sau chạy ngoại tuyến từ thư mục gốc.
 
 ```sh
+node --test tests/statistics.test.mjs
 python3 -m unittest discover -s tests -v
 python3 research.py
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Mở [dashboard](http://127.0.0.1:8000/). Chuyển sản phẩm hoặc xem 10, 30, 100, 500 kỳ và toàn bộ lịch sử. Màu thể hiện tần suất tương đối trong khoảng đã chọn. Mỗi ô cũng ghi số lần xuất hiện. Bộ lọc chỉ thay đổi bảng tần suất. Phép kiểm chứng luôn dùng toàn bộ lịch sử với cửa sổ 100 kỳ.
+Mở [dashboard](http://127.0.0.1:8000/). Dùng máy chủ HTTP để trình duyệt tải mô-đun JavaScript và dữ liệu cùng nguồn.
 
 ## Phương pháp
 
@@ -61,7 +72,7 @@ Nguồn thứ hai là [vietvudanh/vietlott-data](https://github.com/vietvudanh/v
 
 ### Định dạng và giới hạn
 
-CSV lưu mã kỳ, ngày tại Việt Nam, 6 số chính tăng dần và cột bonus (trống với Mega). Dashboard chỉ tải [report.json](data/report.json) khi mở trang. Thuộc tính `source` cho biết kỳ mới nhất đã được Vietlott xác nhận hay chưa, có khớp nguồn phụ hay không và số kỳ còn chờ.
+CSV lưu mã kỳ, ngày tại Việt Nam, 6 số chính tăng dần và cột bonus (trống với Mega). Dashboard tải [report.json](data/report.json) và CSV của sản phẩm đang chọn. Mỗi CSV được giữ trong bộ nhớ đến khi tải lại trang. Nếu kỳ cuối trong CSV khác báo cáo, ứng dụng báo lỗi để tránh trộn hai bản dữ liệu. Thuộc tính `source` cho biết kỳ mới nhất đã được Vietlott xác nhận hay chưa, có khớp nguồn phụ hay không và số kỳ còn chờ.
 
 [sources.json](data/sources.json) ghi mốc liên tục cuối cùng từ Vietlott (`official_through`), các kỳ chính thức sau khoảng trống (`official_extra`) và mốc của nguồn phụ (`reference_through`, tính từ kỳ đầu của nguồn đó). Mốc đã ghi nhận được giữ qua các lần nguồn gián đoạn.
 
