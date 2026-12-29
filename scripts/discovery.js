@@ -215,10 +215,6 @@ function setHead($, base, {title, description, url, markdown, graph}) {
   $('head').append('<script type="application/ld+json">' + json + '</script>');
 }
 
-const brand =
-  '<a class="brand" href="./"><span class="mark" aria-hidden="true">' +
-  '<i></i>'.repeat(9) +
-  '</span> Vietlott <em>Lab</em></a>';
 const nav = (pages) =>
   '<nav class="games" aria-label="Kho kết quả">' +
   pages
@@ -248,7 +244,7 @@ function directory(pages) {
   </section>`;
 }
 
-function productBody(page, pages) {
+function productBody(page, pages, {header, hero}) {
   const {data: d, questions, size, group, ranked, recent} = page;
   const resultHTML = (text) =>
     d.key.startsWith('max') ? escape(text).replaceAll(' · ', '<br>') : escape(text);
@@ -264,15 +260,10 @@ function productBody(page, pages) {
     <span><i style="width:${(100 * r.count) / ranked[0].count}%"></i></span><strong>${r.count} lần</strong></li>`,
     )
     .join('');
-  return `<header><div class="wrap">${brand}<a class="github" href="${routeFor(d.key, 'analysis').path}">Phân tích</a></div></header>
+  return `${header}
   <main class="wrap archive">
     ${nav(pages)}
-    <section class="hero"><div><div class="eyebrow">KỲ CUỐI TRONG KHO · ${date(d.through)}</div>
-      <h1>Kết quả ${d.name} <span>#${d.lastDraw.id}</span></h1>
-      <p class="archive-result">${resultHTML(recent[0].text)}</p></div>
-      <a href="${routeFor(d.key, 'history').path}">Lịch sử kết quả</a>
-
-    </section>
+    ${hero}
     <div class="archive-links"><a class="download" href="data/${d.key}.csv" download>Tải CSV · ${format(d.draws)} kỳ</a>
       <a href="data/${d.key}.json">Thống kê JSON</a><a href="data/insights-${d.key}.json">Phân tích JSON</a>
       <a href="${page.slug}.md">Markdown</a>
@@ -361,10 +352,11 @@ export async function publishDiscovery(summaries, details) {
   });
   home('#directory').html(directory(pages));
   await write('index.html', home.html());
+  const archiveLayout = await renderPages(template, base, summaries, details, setHead, directory(pages));
   for (const [index, page] of pages.entries()) {
     const $ = load(template);
     $('script[type="module"]').remove();
-    $('body').addClass('archive-page').html(productBody(page, pages));
+    $('body').addClass('archive-page').html(productBody(page, pages, archiveLayout(page.data.key)));
     $('.games a').eq(index).attr('aria-current', 'page');
     setHead($, base, {
       ...page,
@@ -387,7 +379,7 @@ export async function publishDiscovery(summaries, details) {
     await write(page.slug + '.html', $.html());
     await write(page.slug + '.md', markdownPage(page));
   }
-  await renderPages(template, base, summaries, details, setHead, directory(pages));
+
   const entries = pages.map((p) => p.data);
   const links = entries
     .map(

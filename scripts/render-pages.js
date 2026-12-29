@@ -3,6 +3,7 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {mkdir, writeFile} from 'node:fs/promises';
 import {load} from 'cheerio';
+import {games as catalog} from '../src/catalog.js';
 import {routes, pageMeta} from '../src/routes.js';
 
 // Compile the same dashboard components for Node without shipping an SSR runtime.
@@ -15,7 +16,7 @@ export async function renderPages(template, base, summaries, details, setHead, d
       rollupOptions: {output: {entryFileNames: 'app.mjs'}},
     },
   });
-  const {App} = await import('../node_modules/.vite/vietlott-ssr/app.mjs');
+  const {App, Header, ResultHero} = await import('../node_modules/.vite/vietlott-ssr/app.mjs');
   for (const page of routes) {
     const {game, path} = page;
     const data = {...summaries[game], insights: details[game]};
@@ -34,4 +35,15 @@ export async function renderPages(template, base, summaries, details, setHead, d
     await mkdir('dist/' + path, {recursive: true});
     await writeFile('dist/' + path + 'index.html', $.html());
   }
+  return (game) => {
+    const {recent, source} = summaries[game];
+    const official = source.official;
+    const status = official ? 'Vietlott' : source.pair ? 'Đã khớp giải đặc biệt' : 'Nguồn dự phòng';
+    return {
+      header: renderToStaticMarkup(createElement(Header, {game})),
+      hero: renderToStaticMarkup(createElement(ResultHero, {
+        game, latest: recent[0], official, status, archive: true, heading: 'Kết quả ' + catalog[game][0],
+      })),
+    };
+  };
 }

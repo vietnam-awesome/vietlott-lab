@@ -28,6 +28,30 @@ try {
     if (!res.ok()) errors.push(res.url());
   });
   await page.goto('http://127.0.0.1:' + server.address().port);
+  // Compare a fresh direct visit (including the static archive) with the home shell.
+  const layout = async () => {
+    await page.waitForSelector('.hero .balls');
+    return page.evaluate(async () => {
+      await document.fonts.ready;
+      return ['header .wrap', '.games', '.hero', '.hero .balls'].map(selector => {
+        const {x, y, width, height} = document.querySelector(selector).getBoundingClientRect();
+        return [x, y + scrollY, width, height].map(Math.round);
+      });
+    });
+  };
+  const origin = new URL(page.url()).origin;
+  for (const width of [320, 390, 768, 1366]) {
+    await page.setViewportSize({width, height: 900});
+    await page.goto(origin + '/');
+    await page.waitForSelector('.matrix-grid');
+    const home = await layout();
+    for (const path of ['power-6-55.html', 'power-6-55/phan-tich/', 'power-6-55/lich-su/', 'power-6-55/du-lieu/']) {
+      await page.goto(origin + '/' + path);
+      if (path.endsWith('/')) await page.waitForSelector('.update-buttons');
+      assert.deepEqual(await layout(), home, path + ' at ' + width);
+    }
+  }
+  await page.goto(origin + '/');
   const grid = page.locator('.matrix-grid button');
   const sizes = {power655: 55, mega645: 45, lotto535: 35, keno: 80, bingo18: 16, max3d: 100, max3dpro: 100};
   for (const [game, size] of Object.entries(sizes)) {

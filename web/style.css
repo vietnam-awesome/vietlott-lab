@@ -47,8 +47,8 @@ header {
   border-bottom: 1px solid var(--line);
 }
 header .wrap,
-nav,
-nav a,
+header nav,
+header nav a,
 .brand,
 .github,
 .games a,
@@ -105,23 +105,23 @@ header .wrap,
 .mark i:nth-child(even) {
   opacity: 0.44;
 }
-nav {
+header nav {
   gap: 28px;
 }
-nav a,
+header nav a,
 .github,
 .games a {
   font-weight: 600;
   color: #59617b;
   font-size: 13px;
 }
-nav a {
+header nav a {
   height: 72px;
   border-bottom: 3px solid transparent;
   padding-top: 3px;
 }
-nav a[aria-current],
-nav a:hover {
+header nav a[aria-current],
+header nav a:hover {
   border-color: var(--violet);
   color: var(--violet);
 }
@@ -198,7 +198,15 @@ h1 {
   letter-spacing: -1px;
   margin: 6px 0;
 }
-h1 span {
+.page-context {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+h1 span:not(.page-context) {
   font-weight: 400;
   font-size: 0.59em;
   color: #d7ceff;
@@ -601,13 +609,13 @@ footer span {
     flex-wrap: wrap;
     padding-top: 14px;
   }
-  nav {
+  header nav {
     order: 3;
     width: 100%;
     justify-content: space-evenly;
     gap: 8px;
   }
-  nav a {
+  header nav a {
     height: 44px;
   }
   .games {
@@ -694,6 +702,9 @@ footer span {
   .hero .balls.max3dpro b {
     width: 62px;
   }
+  .hero .balls.power655 b {
+    width: min(8.8vw, 50px);
+  }
   .hero .balls:not(.keno) b {
     font-size: 16px;
   }
@@ -772,7 +783,7 @@ footer span {
   .tabs:not(:first-child) {
     width: 100%;
   }
-  nav a {
+  header nav a {
     font-size: 12px;
     gap: 4px;
   }
