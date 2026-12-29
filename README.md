@@ -19,6 +19,14 @@ Tra cứu và phân tích kết quả **7 sản phẩm Vietlott** trên máy tí
 
 Dự án nghiên cứu độc lập của cộng đồng, không đại diện cho Vietlott. Các kết quả dưới đây chỉ mô tả dữ liệu quá khứ.
 
+## Cập nhật kết quả khi mở web
+
+- Trình duyệt kiểm tra trực tiếp JSON công khai của [Vietlott](https://media.vietlott.vn/vlp-results/draws/results/keno.json) cho sản phẩm đang xem. Keno và Bingo18 được kiểm tra mỗi 30 giây, các sản phẩm khác mỗi 5 phút. Khi có lịch kỳ tiếp theo, web đặt lần kiểm tra sát giờ quay hơn. Khi đang quay hoặc chờ kết quả quá giờ dự kiến, web kiểm tra mỗi 15 giây.
+- Giờ quay và đồng hồ đếm ngược dùng giờ Việt Nam (UTC+7). Đồng hồ phụ thuộc vào giờ thiết bị và lịch do nguồn cung cấp. Khi hết giờ, web đợi nguồn xác nhận. Thời điểm kiểm tra là thời điểm trình duyệt nhận kết quả. Nguồn có thể cập nhật trễ.
+- **Tự động** tạm dừng hoặc bật lại việc kiểm tra trong phiên xem. Tab ẩn tự ngưng gửi yêu cầu. **Làm mới** kiểm tra ngay cả khi đã tạm dừng. Nếu nguồn bị lỗi hoặc dữ liệu mâu thuẫn, web giữ kết quả đã xác nhận và hiển thị cảnh báo. Chế độ tự động thử lại sau một phút.
+- Kết quả và 30 bản ghi gần đây được ghép theo mã kỳ trong bộ nhớ. Tìm mã kỳ hoặc ngày trong mục **Lịch sử**. Thống kê, kiểm chứng và CSV dùng kho đã đối chiếu. Nếu kỳ mới hơn kho, web hiển thị cả hai mốc. Kết quả đang quay dở không được tính.
+- Khi tải dữ liệu lần đầu, web hiển thị khung chờ. Khi làm mới, kết quả hiện có vẫn hiển thị. [Xem khung chờ](docs/skeleton.webp) · [Xem kết quả trên điện thoại](docs/updates.webp)
+
 ## Khám phá trên dashboard
 
 - **Ngày vắng mặt** tính từ lần xuất hiện gần nhất của từng số đến ngày quay mới nhất của sản phẩm. Một số xuất hiện trong kỳ đó có giá trị 0 ngày. Chọn một ô để xem ngày gần nhất, số ngày, số kỳ đã vắng và tần suất.
@@ -64,7 +72,7 @@ Mở [dashboard](http://127.0.0.1:8000/). Máy chủ Node.js lắng nghe trên 1
 
 ### Triển khai web
 
-PR chạy kiểm thử và tạo artifact **vietlott-lab-web**. Giải nén và phục vụ thư mục bằng máy chủ HTTP. Khi dùng GitHub Pages, chọn **Settings → Pages → Source → GitHub Actions**. Workflow Research triển khai thư mục `dist/` sau khi main qua kiểm tra và sau mỗi lần đồng bộ thành công. Lịch mặc định 20:37 giờ Việt Nam mỗi ngày, kể cả với Keno và Bingo18. Web hiển thị kỳ gần nhất trong kho, không cập nhật từng phút.
+PR chạy kiểm thử và tạo artifact **vietlott-lab-web**. Giải nén và phục vụ thư mục bằng máy chủ HTTP. Khi dùng GitHub Pages, chọn **Settings → Pages → Source → GitHub Actions**. Workflow Research triển khai thư mục `dist/` sau khi main qua kiểm tra và sau mỗi lần đồng bộ thành công. Lịch mặc định 20:37 giờ Việt Nam mỗi ngày, kể cả với Keno và Bingo18. Lịch này áp dụng cho kho phân tích và CSV. Kết quả mới nhất trên trình duyệt có lịch kiểm tra riêng.
 
 ### Tổ chức mã nguồn
 
@@ -73,7 +81,7 @@ Quy trình tham khảo [arcade-crawler](https://github.com/hoangsvit/arcade-craw
 - [src/main.js](src/main.js) điều phối các chế độ chạy, kiểm tra cả hai sản phẩm rồi ghi qua tệp tạm.
 - [src/crawler.js](src/crawler.js) quản lý hàng đợi trong bộ nhớ. Giới hạn hai yêu cầu đồng thời, tối đa hai lần thử lại sau lỗi tạm thời, thời gian tải 15 giây mỗi lần và 4 MB mỗi phản hồi với Power và Mega.
 - [src/sync.js](src/sync.js) và [src/products.js](src/products.js) xử lý năm sản phẩm còn lại. Chỉ hai JSONL lớn của Keno và Bingo18 được phép đến 64 MB.
-- [src/extractors.js](src/extractors.js) đọc HTML, JSON kết quả và cơ cấu giải thưởng.
+- [src/results.js](src/results.js) kiểm tra kết quả và giải thưởng cho cả crawler lẫn trình duyệt. [src/extractors.js](src/extractors.js) đọc HTML Power và Mega. [web/live.js](web/live.js) kiểm tra thời gian, đối chiếu và ghép các kỳ mới.
 - [src/draws.js](src/draws.js) kiểm tra ngày theo giờ Việt Nam, mã kỳ, nguồn dự phòng và tính nhất quán với lịch sử.
 - [src/research.js](src/research.js) tạo các cửa sổ thống kê và kiểm chứng theo thứ tự thời gian. Bộ kiểm thử so khớp mọi cửa sổ của Power và Mega với thống kê của web.
 
@@ -119,7 +127,7 @@ Crawler đọc HTML trên vietlott.vn và kết quả đã hoàn tất trên med
 
 ### Định dạng và giới hạn
 
-Web chỉ lấy một JSON đã tổng hợp cho sản phẩm được chọn, gồm các cửa sổ, số lần xuất hiện, mốc gần nhất và 30 kỳ mới nhất. CSV chỉ tải khi người xem yêu cầu. Khi build, CSV Power và Mega được đối chiếu với kỳ cuối của báo cáo. Thuộc tính `source` cho biết kỳ mới nhất đã được Vietlott xác nhận hay chưa, có khớp nguồn phụ hay không và số kỳ còn chờ.
+Ngoài nguồn kết quả trực tiếp, web đọc một JSON đã tổng hợp cho sản phẩm được chọn, gồm các cửa sổ, số lần xuất hiện, mốc gần nhất và 30 kỳ mới nhất. CSV chỉ tải khi người xem yêu cầu. Khi build, CSV Power và Mega được đối chiếu với kỳ cuối của báo cáo. Thuộc tính `source` cho biết kỳ mới nhất đã được Vietlott xác nhận hay chưa, có khớp nguồn phụ hay không và số kỳ còn chờ.
 
 [sources.json](data/sources.json) ghi mốc liên tục cuối cùng từ Vietlott (`official_through`), các kỳ chính thức sau khoảng trống (`official_extra`) và mốc của nguồn phụ (`reference_through`, tính từ kỳ đầu của nguồn đó). Mốc đã ghi nhận được giữ qua các lần nguồn gián đoạn.
 

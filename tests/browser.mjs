@@ -1,3 +1,4 @@
+import {checkUpdates} from './updates.mjs';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {serve} from '../scripts/serve.js';
@@ -9,8 +10,10 @@ try {
   browser = await chromium.launch(
     process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {channel: 'chrome'},
   );
+  await checkUpdates(browser, 'http://127.0.0.1:' + server.address().port);
   const page = await browser.newPage({reducedMotion: 'reduce'});
   const errors = [];
+  await page.route('https://media.vietlott.vn/**', (route) => route.abort());
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('response', (res) => {
     if (!res.ok()) errors.push(res.url());

@@ -18,6 +18,7 @@ import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/700.css';
 import './style.css';
+import {useUpdates, Updates, Skeleton} from './Updates.jsx';
 import {Switch, Tabs} from './beui/Controls.jsx';
 import {rank, gapBand} from '../statistics.mjs';
 
@@ -75,14 +76,11 @@ function Results({game, values, full = false}) {
   );
 }
 
-function Overview({game, data}) {
-  const latest = data.recent[0];
+function Overview({game, data, live}) {
+  const latest = live.result?.recent[0] ?? data.recent[0];
   const count = data.windows.at(-1).size;
-  const status = data.source.official
-    ? 'Vietlott'
-    : data.source.pair
-      ? 'Đã khớp giải đặc biệt'
-      : 'Nguồn dự phòng';
+  const official = !!live.result || data.source.official;
+  const status = official ? 'Vietlott' : data.source.pair ? 'Đã khớp giải đặc biệt' : 'Nguồn dự phòng';
   return (
     <>
       <section className="hero">
@@ -93,13 +91,21 @@ function Overview({game, data}) {
           </h1>
           <div className="meta">
             <CalendarDays size={15} />
+            {latest.time && latest.time + ' · '}
             {date(latest.date)}
-            <i /> {data.source.official && <CircleCheck size={15} />}
+            <i /> {official && <CircleCheck size={15} />}
             {status}
           </div>
         </div>
         <Results game={game} values={latest.values} />
       </section>
+      <Updates live={live} />
+      {latest.id !== data.recent[0].id && (
+        <p className="note cutoff">
+          <Info size={16} />
+          Kết quả mới nhất #{latest.id}. Thống kê và CSV đã đồng bộ đến kỳ #{data.recent[0].id}.
+        </p>
+      )}
       {data.missing > 0 && (
         <p className="note">
           <Info size={16} />
@@ -328,15 +334,20 @@ function Research({test}) {
   );
 }
 
-function DrawHistory({game, data}) {
-  const p = data.source.prizes;
+function DrawHistory({game, data, live}) {
+  const recent = live.result?.recent ?? data.recent;
+  const p = live.result?.payout ?? (recent[0].id === data.recent[0].id ? data.source.prizes : undefined);
+  const [query, setQuery] = useState('');
+  const text = query.trim().replace(/^#/, '');
+  const filtered = recent.filter((d) => d.id.includes(text) || date(d.date).includes(text));
+  const gaps = Number(recent[0].id) - Number(recent.at(-1).id) + 1 - recent.length;
   return (
     <>
       {p && (
         <section className="panel">
           <h2>
             <Trophy />
-            Giải thưởng kỳ #{data.recent[0].id}
+            Giải thưởng kỳ #{recent[0].id}
           </h2>
           <table>
             <thead>
@@ -362,14 +373,36 @@ function DrawHistory({game, data}) {
         </section>
       )}
       <section className="panel">
-        <h2>
-          <History />
-          {data.recent.length} kỳ gần nhất
-        </h2>
-        {data.recent.map((d) => (
+        <div className="heading history-heading">
+          <h2>
+            <History />
+            {recent.length} kỳ gần nhất
+          </h2>
+          <input
+            type="search"
+            aria-label="Tìm mã kỳ hoặc ngày"
+            placeholder="Mã kỳ hoặc ngày dd/mm"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        {gaps > 0 && (
+          <p className="note">
+            Thiếu {fmt(gaps)} mã kỳ giữa các kết quả đã nhận. Kho sẽ được đối chiếu khi đồng bộ.
+          </p>
+        )}
+        {!filtered.length && (
+          <p role="status">
+            Không tìm thấy trong {recent.length} kỳ gần nhất.{' '}
+            <button className="clear" onClick={() => setQuery('')}>
+              Xóa bộ lọc
+            </button>
+          </p>
+        )}
+        {filtered.map((d) => (
           <div className="draw" key={d.id}>
             <div>
-              <b>#{d.id}</b> · {date(d.date)}
+              <b>#{d.id}</b> · {date(d.date)} {d.time && ' · ' + d.time}
             </div>
             <Results game={game} values={d.values} full />
           </div>
@@ -393,7 +426,7 @@ function Sources({game, data}) {
       </p>
       <p>
         {source.matched
-          ? 'Kỳ cuối khớp cả hai nguồn.'
+          ? 'Kỳ cuối trong kho khớp cả hai nguồn.'
           : source.pair
             ? 'Kỳ cuối đã đối chiếu cặp giải đặc biệt.'
             : source.official
@@ -420,9 +453,27 @@ function route() {
   return [Object.hasOwn(views, view) ? view : 'analysis', Object.hasOwn(games, game) ? game : 'power655'];
 }
 
+function Dashboard({game, data, view, auto, setAuto}) {
+  const live = useUpdates(game, data, auto, setAuto);
+  return (
+    <div data-game={game}>
+      <Overview game={game} data={data} live={live} />
+      {view === 'analysis' ? (
+        <Analysis game={game} data={data} />
+      ) : view === 'history' ? (
+        <DrawHistory game={game} data={data} live={live} />
+      ) : (
+        <Sources game={game} data={data} />
+      )}
+    </div>
+  );
+}
+
 function App() {
   const [[view, game], navigate] = useState(route);
+  const [auto, setAuto] = useState(true);
   const [failure, setFailure] = useState(null);
+  const [attempt, retry] = useState(0);
   const [, refresh] = useState(0);
   const data = cache.get(game);
   useEffect(() => {
@@ -437,19 +488,28 @@ function App() {
     if (cache.has(game)) return;
     setFailure(null);
     const controller = new AbortController();
+    let active = true;
+    const timeout = setTimeout(() => controller.abort(), 15000);
     fetch('data/' + game + '.json', {signal: controller.signal})
       .then(async (res) => {
         if (!res.ok) throw new Error(res.statusText);
         const summary = await res.json();
-        if (!summary.recent?.length || !summary.series?.length) throw new Error('Incomplete data');
+        if (controller.signal.aborted) throw Error('Cancelled');
+        if (!summary.recent?.length || !summary.series?.length || !summary.windows?.length || !summary.source)
+          throw new Error('Incomplete data');
         cache.set(game, summary);
         refresh((n) => n + 1);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setFailure(game);
-      });
-    return () => controller.abort();
-  }, [game]);
+        if (active) setFailure(game);
+      })
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [game, attempt]);
   return (
     <>
       <header>
@@ -485,22 +545,13 @@ function App() {
           ))}
         </div>
         {data ? (
-          <div key={game} data-game={game}>
-            <Overview game={game} data={data} />
-            {view === 'analysis' ? (
-              <Analysis game={game} data={data} />
-            ) : view === 'history' ? (
-              <DrawHistory game={game} data={data} />
-            ) : (
-              <Sources game={game} data={data} />
-            )}
-          </div>
+          <Dashboard auto={auto} setAuto={setAuto} key={game} game={game} data={data} view={view} />
         ) : failure === game ? (
-          <p role="alert">
-            Không tải được dữ liệu. <button onClick={() => location.reload()}>Thử lại</button>
+          <p className="panel unavailable" role="alert">
+            Không tải được dữ liệu. <button onClick={() => retry((n) => n + 1)}>Thử lại</button>
           </p>
         ) : (
-          <p role="status">Đang tải dữ liệu…</p>
+          <Skeleton view={view} />
         )}
         <footer>
           <span>Dự án nghiên cứu độc lập · Không đại diện cho Vietlott</span>

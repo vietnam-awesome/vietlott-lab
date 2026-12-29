@@ -1,58 +1,6 @@
 import {load} from 'cheerio';
-import {dayNumber} from '../statistics.mjs';
-
-export const products = {
-  lotto535: {slug: 'lotto-5-35', file: 'power535', selector: '.mg-ball', size: 6},
-  keno: {slug: 'keno', file: 'keno', selector: '.kn-ball', size: 20, fast: true},
-  bingo18: {slug: 'bingo-18', file: 'bingo18', selector: '.bgs-ball', size: 3, fast: true},
-  max3d: {slug: 'max-3d', file: '3d', selector: '.m3-kq__line .m3-kq__tri', size: 20, max: true},
-  max3dpro: {slug: 'max-3d-pro', file: '3d_pro', selector: '.m3-kq__line .m3-kq__tri', size: 20, max: true},
-};
-const today = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Ho_Chi_Minh'}).format(new Date());
-const tierNames = ['Giải Đặc biệt', 'Giải Nhất', 'Giải Nhì', 'Giải ba'];
-
-function tiers(result, official) {
-  return tierNames.flatMap((name, i) => {
-    const codes = result[official ? 'giai' + (i + 1) : name];
-    if (!Array.isArray(codes) || codes.length !== 2 * (i + 1)) throw new Error('Invalid prize tier');
-    return codes;
-  });
-}
-
-export function normalize(name, id, date, values, source) {
-  const game = products[name];
-  const partial = source === 'pair' && game.max;
-  const invalid = () => {
-    throw new Error('Invalid ' + name + ' #' + id + ' on ' + date);
-  };
-  if (
-    typeof id !== 'string' ||
-    !(game.fast ? /^\d{7}$/ : /^\d{5}$/).test(id) ||
-    !+id ||
-    date > today ||
-    !Array.isArray(values) ||
-    values.length !== (partial ? 2 : game.size)
-  )
-    invalid();
-  const day = dayNumber(date);
-  if (game.max) {
-    if (values.some((n) => typeof n !== 'string' || !/^\d{3}$/.test(n))) invalid();
-    return {id, date, day, values, source};
-  }
-  if (!values.every((n) => Number.isInteger(n) || (typeof n === 'string' && /^\d{1,2}$/.test(n)))) invalid();
-  const numbers = values.map(Number);
-  const bonus = name === 'lotto535' ? numbers.pop() : null;
-  const pool = {lotto535: 35, keno: 80, bingo18: 6}[name];
-  if (
-    numbers.some((n) => n < 1 || n > pool) ||
-    (bonus !== null && (bonus < 1 || bonus > 12)) ||
-    (name !== 'bingo18' && new Set(numbers).size !== numbers.length)
-  )
-    invalid();
-  numbers.sort((a, b) => a - b);
-  if (bonus !== null) numbers.push(bonus);
-  return {id, date, day, values: numbers, source};
-}
+import {products, normalize, tiers, feedDraws} from './results.js';
+export {products, normalize} from './results.js';
 
 export function secondary(name, text) {
   const rows = text
@@ -75,14 +23,7 @@ export function secondary(name, text) {
 }
 
 export function media(name, raw) {
-  const f = JSON.parse(raw);
-  if (f.schemaVersion !== 2 || f.sync?.state !== 'ok' || f.runtt !== 0) throw new Error('Incomplete feed');
-  const last = products[name].fast ? f.lastResult : {ky: f.live_ky, date: f.live_date, kq: f.kq};
-  return [last, ...(f.recent ?? [])].map(({ky, date, kq}) => {
-    if (!/^\d{4}-\d\d-\d\d (?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(date))
-      throw new Error('Invalid feed date');
-    return normalize(name, ky, date.slice(0, 10), products[name].max ? tiers(kq, true) : kq, 'vn');
-  });
+  return feedDraws(name, JSON.parse(raw));
 }
 
 export function archive(name, html) {
