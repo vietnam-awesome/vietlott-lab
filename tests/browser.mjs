@@ -166,6 +166,22 @@ try {
   await theme.press('Space');
   await page.reload();
   await page.waitForSelector('html:not(.dark)');
+  await page.waitForSelector('.update-buttons');
+  assert.equal(await page.locator('html.theme-reveal').count(), 0);
+  await page.emulateMedia({reducedMotion: 'no-preference'});
+  for (const path of ['/power-6-55.html', '/mega-6-45/lich-su/']) {
+    await page.goto(origin + path);
+    if (path.endsWith('/')) await page.waitForSelector('.update-buttons');
+    await page.evaluate(() => {
+      document.addEventListener('animationstart', event => {
+        if (event.animationName === 'theme-wave') window.waveStarted = true;
+      });
+    });
+    await theme.click();
+    await page.waitForFunction(() => window.waveStarted, null, {timeout: 4000});
+    await page.waitForSelector('html:not(.theme-reveal)');
+  }
+  await page.emulateMedia({reducedMotion: 'reduce'});
   if (process.env.SCREENSHOTS) {
     await page.goto(origin + '/');
     await page.waitForSelector('.matrix-grid');
