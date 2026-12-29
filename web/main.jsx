@@ -435,7 +435,7 @@ function Research({test}) {
   );
 }
 
-function Forecast({game, recent, ledger, next}) {
+function Forecast({game, recent, ledger, next, stale}) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     setNow(Date.now());
@@ -466,7 +466,7 @@ function Forecast({game, recent, ledger, next}) {
         <>
           <Results game={game} values={forecast.picks} />
           <p>{forecast.record ? proof(forecast.record) : 'Tạm tính · Chưa chốt'} · 30 kỳ đến #{forecast.through}</p>
-          {forecast.schedule ? (
+          {stale ? <p role="status">Chưa lấy được kết quả mới hơn #{recent[0].id}. Mã kỳ dự đoán có thể đã qua.</p> : forecast.schedule ? (
             <p>{forecast.schedule.at > now ? 'Dự kiến quay ' + forecast.schedule.stamp + ' (VN)' :
               'Đã đến giờ quay · Giữ bộ số đến khi có kết quả.'}</p>
           ) : <p>Mã kỳ suy ra từ kết quả gần nhất trong dữ liệu hiện có.</p>}
@@ -477,7 +477,7 @@ function Forecast({game, recent, ledger, next}) {
         <p>Chỉ chấm dự đoán đã công bố trước giờ quay. Tần suất cũ không làm tăng xác suất trúng.</p>
         <p>Điểm = 60% × số lần xuất hiện trong 10 kỳ / 10 + 40% × số lần xuất hiện trong 30 kỳ / 30.</p>
         <p>Chọn các số có điểm cao nhất. Nếu bằng điểm, ưu tiên số xuất hiện gần hơn rồi đến số nhỏ hơn.
-          Số đặc biệt tính riêng. Các kỳ chốt cùng đợt dùng chung bộ số.</p>
+          Số đặc biệt tính riêng. Keno và Bingo18 tính lại sau mỗi kết quả mới. Bộ số có thể trùng kỳ trước.</p>
       </details>
       {!rows.length ? <p>Chưa có kỳ đủ điều kiện đối chiếu.</p> : <details className="scores">
         <summary>
@@ -682,7 +682,7 @@ function Dashboard({heading, game, data, view, section, auto, setAuto, refresh})
     <div data-game={game}>
       <Overview heading={heading} game={game} data={data} live={live} />
       {(view === 'history' || (view === 'analysis' && section === 0)) && (
-        <Forecast game={game} recent={live.result?.recent ?? data.recent}
+        <Forecast game={game} recent={live.result?.recent ?? data.recent} stale={live.error || live.offline}
           ledger={data.forecasts ?? {}} next={live.result?.next} />
       )}
       {view === 'analysis' ? (
