@@ -5,7 +5,7 @@
 - Dùng JavaScript trên Node.js 24 cho crawler, xử lý dữ liệu, trang web và kiểm thử. Giữ giao diện tiếng Việt và các điều khiển beUI hiện có.
 - Giữ Vietlott làm nguồn chính. Dùng vietvudanh/vietlott-data cho lịch sử, đối chiếu và dự phòng. Dừng đồng bộ khi hai nguồn xung đột. Giữ trạng thái xác nhận từng nguồn và các khoảng thiếu mã kỳ.
 - Giữ mã kỳ và bộ ba Max 3D dưới dạng chuỗi có số 0 đầu. Dùng giờ Việt Nam. Tách số chính, số đặc biệt và các nhóm giải theo quy tắc trong src/analysis.js.
-- Phân biệt dữ liệu trực tiếp trên trình duyệt với kho dùng cho thống kê. Chỉ hiển thị kết quả hoàn tất. Giữ bộ lọc khi cập nhật. Không diễn giải tần suất quá khứ thành dự báo.
+- Phân biệt dữ liệu trực tiếp trên trình duyệt với kho dùng cho thống kê. Chỉ hiển thị kết quả hoàn tất. Giữ bộ lọc khi cập nhật. Khi kỳ đã đến hạn, chỉ kết thúc chờ sau khi xác nhận mã kỳ đó hoặc kỳ mới hơn. Kiểm thử cả trường hợp nguồn dời giờ nhưng vẫn trả mã kỳ cũ. Không diễn giải tần suất quá khứ thành dự báo.
 
 ## Web và dữ liệu cho công cụ tìm kiếm
 

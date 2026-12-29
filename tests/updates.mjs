@@ -138,3 +138,77 @@ export async function checkScheduledDraw(browser, url) {
   await page.close();
   console.log('Passed scheduled draw, late publication, statistics revalidation and preserved page state');
 }
+
+// Bingo18 may move the deadline from 20:42 to 20:47 after 20:42, without a new result.
+export async function checkRescheduledDraw(browser, url) {
+  const page = await browser.newPage({reducedMotion: 'reduce', viewport: {width: 375, height: 820}});
+  page.setDefaultTimeout(8000);
+  try {
+    await page.clock.install({time: new Date('2025-01-02T13:41:20Z')});
+    let calls = 0,
+      documents = 0;
+    page.on('request', (r) => {
+      if (r.resourceType() === 'document') documents++;
+    });
+    const original = {id: '0203358', date: '2025-01-02', values: [5, 5, 6]};
+    await page.route('**/data/bingo18.json', async (route) => {
+      const data = await (await route.fetch()).json();
+      await route.fulfill({json: {...data, recent: [original]}});
+    });
+    await page.route('https://media.vietlott.vn/**', async (route) => {
+      calls++;
+      const ready = calls >= 6;
+      const json = {
+        schemaVersion: 2,
+        runtt: 0,
+        sync: {state: 'ok'},
+        lastResult: {
+          ky: ready ? '0203359' : original.id,
+          date: '2025-01-02 ' + (ready ? '20:47:00' : '20:41:00'),
+          kq: calls === 3 ? ['1', '1', '1'] : ['6', '5', '5'],
+        },
+        next_ky: ready ? '0203360' : '0203359',
+        next_date: '2025-01-02 ' + (calls === 1 ? '20:42:00' : ready ? '20:53:00' : '20:47:00'),
+      };
+      await route.fulfill({headers: {'access-control-allow-origin': '*'}, json});
+    });
+    await page.goto(url + '/bingo-18/lich-su/');
+    await page.waitForSelector('.good');
+    await page.getByRole('searchbox').fill('0203358');
+    await page.clock.fastForward(41000);
+    const pending = page.locator('.check-status').filter({hasText: 'Đang chờ kết quả #0203359'});
+    await pending.waitFor();
+    assert.match(await page.locator('.upcoming').innerText(), /Kiểm tra lại/);
+    assert.match(await page.locator('h1').innerText(), /#0203358/);
+    assert.equal(calls, 2);
+    // A conflicting response must not complete the pending draw or kill its timer.
+    await page.clock.fastForward(5100);
+    await page.waitForSelector('.warning');
+    assert.match(await page.locator('.check-status').innerText(), /#0203359/);
+    await page.clock.fastForward(5100);
+    await pending.waitFor();
+    assert.equal(calls, 4);
+    const toggle = page.getByRole('button', {name: 'Tự động cập nhật'});
+    await toggle.click();
+    await page.clock.fastForward(300000);
+    assert.equal(calls, 4);
+    const resumed = page.waitForResponse((r) => r.url().includes('media.vietlott.vn/'));
+    await toggle.click();
+    await resumed;
+    await page.locator('.upcoming').filter({hasText: 'Kiểm tra lại'}).waitFor();
+    assert.equal(calls, 5);
+    await page.clock.fastForward(31000);
+    await page.locator('h1').filter({hasText: '#0203359'}).waitFor();
+    await page.locator('.upcoming').filter({hasText: '#0203360'}).waitFor();
+    assert.equal(await page.getByRole('searchbox').inputValue(), '0203358');
+    await page.clock.fastForward(31000);
+    assert.equal(calls, 6);
+    assert.equal(documents, 1);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  } finally {
+    await page.close();
+  }
+  console.log(
+    'Passed shifted Bingo18 deadline, conflicting result, retry, pause and new ID with identical numbers',
+  );
+}
