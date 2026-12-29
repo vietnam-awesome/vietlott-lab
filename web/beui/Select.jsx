@@ -30,7 +30,8 @@ export function Select({label, value, options, onChange, searchable = false}) {
   function choose(option) {
     if (option) {
       close();
-      if (option.value !== value) onChange(option.value);
+      // Choosing the current suggested number explicitly pins it across periods.
+      onChange(option.value);
     }
   }
   function keys(e) {

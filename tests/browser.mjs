@@ -234,6 +234,14 @@ try {
       for (const width of [390, 1366]) {
         await page.setViewportSize({width, height: width === 390 ? 844 : 960});
         await page.screenshot({path: process.env.SCREENSHOTS + '/' + mode + '-' + width + '.png', animations:'disabled'});
+        const periods = page.getByRole('button', {name:'Khoảng thống kê'});
+        await periods.evaluate(el => el.scrollIntoView({block:'center'}));
+        await periods.click();
+        await page.getByRole('listbox').waitFor();
+        await page.screenshot({path: process.env.SCREENSHOTS + '/select-' + mode + '-' + width + '.png', animations:'disabled'});
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('.be-menu',{state:'detached'});
+        await page.evaluate(() => window.scrollTo(0,0));
       }
     }
   }
