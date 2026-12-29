@@ -1,6 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readLive, mergeRecent, delayUntilCheck, retryDelay, vietnamTime, resultURL} from '../web/live.js';
+import {
+  pendingDraw,
+  readLive,
+  mergeRecent,
+  delayUntilCheck,
+  retryDelay,
+  vietnamTime,
+  resultURL,
+} from '../web/live.js';
 
 const base = {
   schemaVersion: 2,
@@ -113,4 +121,37 @@ test('a waiting result is not an outage even when the feed advertises another dr
   });
   assert.deepEqual(pending, {drawing: true, waiting: '0203347'});
   assert.equal(delayUntilCheck('bingo18', pending), 5000);
+});
+
+test('all games hold the due draw across reschedules until the verified ID advances', () => {
+  const due = vietnamTime('2026-12-29 20:42:00');
+  for (const game of Object.keys(examples)) {
+    const fast = ['bingo18', 'keno'].includes(game);
+    const prior = fast ? '0203358' : '01443';
+    const expected = fast ? '0203359' : '01444';
+    const current = {recent: [{id: prior}], next: {id: expected, at: due}};
+    const shifted = {...current, next: {id: expected, at: due + 300000}};
+    assert.equal(pendingDraw(null, current, shifted, due - 100), null);
+    const waiting = pendingDraw(null, current, shifted, due);
+    assert.deepEqual(waiting, {id: expected, since: due});
+    assert.equal(pendingDraw(waiting, shifted, null, due + 1000), waiting);
+    assert.equal(pendingDraw(waiting, shifted, {drawing: true}, due + 2000), waiting);
+    assert.equal(pendingDraw(waiting, shifted, shifted, due + 3000), waiting);
+    const check = {drawing: true, next: shifted.next};
+    assert.equal(delayUntilCheck(game, check, due, waiting.since), fast ? 5000 : 10000);
+    assert.equal(delayUntilCheck(game, check, due + 121000, waiting.since), 30000);
+    assert.equal(delayUntilCheck(game, check, due + 299000, waiting.since), 1000);
+    assert.equal(pendingDraw(waiting, shifted, {recent: [{id: expected}]}, due + 300000), null);
+    assert.equal(
+      pendingDraw(waiting, shifted, {recent: [{id: fast ? '0203360' : '01445'}]}, due + 300000),
+      null,
+    );
+  }
+});
+
+test('an explicit waiting ID survives an old ok reply on the first visit', () => {
+  const waiting = pendingDraw(null, null, {drawing: true, waiting: '0203359'}, 100);
+  const old = {recent: [{id: '0203358'}], next: {id: '0203359', at: 300000}};
+  assert.deepEqual(pendingDraw(waiting, null, old, 5000), {id: '0203359', since: 100});
+  assert.deepEqual(pendingDraw(null, null, old, 301000), {id: '0203359', since: 300000});
 });

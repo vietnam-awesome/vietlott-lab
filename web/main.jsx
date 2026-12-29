@@ -579,6 +579,46 @@ async function loadSummary(game, signal) {
   return summary;
 }
 
+// A failed JSON request must not permanently strand a direct visit on static HTML.
+// Wake immediately on reconnect or tab restore, and stop when the product changes.
+function waitForRetry(delay, signal) {
+  return new Promise((resolve) => {
+    function resume() {
+      if (!signal.aborted && (document.hidden || navigator.onLine === false)) return;
+      clearTimeout(timer);
+      window.removeEventListener('online', resume);
+      document.removeEventListener('visibilitychange', resume);
+      signal.removeEventListener('abort', resume);
+      resolve();
+    }
+    const timer = setTimeout(resume, delay);
+    window.addEventListener('online', resume);
+    document.addEventListener('visibilitychange', resume);
+    signal.addEventListener('abort', resume, {once: true});
+  });
+}
+
+async function connectSummary(game, signal, onFailure) {
+  let delay = 5000;
+  while (!signal.aborted) {
+    const request = new AbortController();
+    const stop = () => request.abort();
+    const timer = setTimeout(stop, 15000);
+    signal.addEventListener('abort', stop, {once: true});
+    try {
+      return await loadSummary(game, request.signal);
+    } catch {
+      if (signal.aborted) return;
+      onFailure();
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+    }
+    await waitForRetry(delay, signal);
+    delay = Math.min(60000, delay * 2);
+  }
+}
+
 export function App({snapshot}) {
   const [page, navigate] = useState(() => snapshot?.page ?? currentPage());
   const {game, view, section} = page ?? routeFor('power655', 'analysis');
@@ -593,21 +633,10 @@ export function App({snapshot}) {
     if (cache.has(game)) return;
     setFailure(null);
     const controller = new AbortController();
-    let active = true;
-    const timeout = setTimeout(() => controller.abort(), 15000);
-    loadSummary(game, controller.signal)
-      .then(() => {
-        if (active) refresh((n) => n + 1);
-      })
-      .catch(() => {
-        if (active) setFailure(game);
-      })
-      .finally(() => clearTimeout(timeout));
-    return () => {
-      active = false;
-      clearTimeout(timeout);
-      controller.abort();
-    };
+    connectSummary(game, controller.signal, () => setFailure(game)).then(() => {
+      if (!controller.signal.aborted) refresh((n) => n + 1);
+    });
+    return () => controller.abort();
   }, [game, attempt]);
   return (
     <>
@@ -661,7 +690,8 @@ export function App({snapshot}) {
           />
         ) : failure === game ? (
           <p className="panel unavailable" role="alert">
-            Không tải được dữ liệu. <button onClick={() => retry((n) => n + 1)}>Thử lại</button>
+            Chưa tải được dữ liệu. Trang sẽ tự thử lại.{' '}
+            <button onClick={() => retry((n) => n + 1)}>Thử lại</button>
           </p>
         ) : (
           <Skeleton view={view} />
@@ -689,14 +719,17 @@ async function startApp() {
   if (root.querySelector('[data-game]')) {
     const page = currentPage();
     if (page) {
-      try {
-        const signal = AbortSignal.timeout(15000);
-        const summary = await loadSummary(page.game, signal);
-        if (page.section) await loadInsights(page.game, summary, signal);
-      } catch {
+      const summary = await connectSummary(page.game, new AbortController().signal, () => {
         root.querySelector('.check-status').textContent =
-          'Đang hiển thị bản lưu. Tải lại trang để thử kết nối.';
-        return;
+          'Đang hiển thị bản lưu. Trang sẽ tự thử kết nối lại.';
+      });
+      if (page.section) {
+        // A missing analysis file must not prevent live results from starting.
+        try {
+          await loadInsights(page.game, summary, AbortSignal.timeout(15000));
+        } catch {
+          // The mounted Insights component retries separately.
+        }
       }
     }
   }

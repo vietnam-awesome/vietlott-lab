@@ -1,8 +1,10 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Clock3, RefreshCw, Pause, Play} from 'lucide-react';
-import {readLive, mergeRecent, delayUntilCheck, retryDelay, resultURL} from './live.js';
+import {readLive, mergeRecent, delayUntilCheck, pendingDraw, retryDelay, resultURL} from './live.js';
 
 const verified = new Map();
+// Survive pause/resume and switching away from a product while it is due.
+const pendingByGame = new Map();
 const clock = new Intl.DateTimeFormat('vi-VN', {
   timeZone: 'Asia/Ho_Chi_Minh',
   hour: '2-digit',
@@ -35,8 +37,9 @@ export function useUpdates(game, data, auto, setAuto) {
       request = controller;
       const timeout = setTimeout(() => controller.abort(), 10000);
       const previous = verified.get(game);
+      let pending = pendingDraw(pendingByGame.get(game), previous, null);
       let delay;
-      setState((s) => ({...s, loading: true}));
+      setState((s) => ({...s, loading: true, retryAt: undefined}));
       try {
         const response = await fetch(resultURL(game), {
           signal: controller.signal,
@@ -49,33 +52,44 @@ export function useUpdates(game, data, auto, setAuto) {
         const raw = await response.json();
         if (controller.signal.aborted) throw Error('Cancelled');
         const result = readLive(game, raw);
-        if (result.drawing) {
-          waitingSince ??= Date.now();
-          setState({drawing: true, waiting: result.waiting, result: previous});
-        } else {
+        let advanced = false;
+        if (!result.drawing) {
           // Verify overlap with the archive and with prior browser checks.
           const recent = mergeRecent(archive.current.recent, result.recent);
           result.recent = previous ? mergeRecent(previous.recent, recent) : recent;
-          const advanced = previous && result.recent[0].id > previous.recent[0].id;
+          advanced = result.recent[0].id > (previous ?? archive.current).recent[0].id;
           // Never lose a known deadline on a transient response without a schedule.
           if (previous && !advanced) {
             result.next ??= previous.next;
             result.payout ??= previous.payout;
           }
-          if (advanced || result.next?.at > Date.now()) waitingSince = undefined;
           verified.set(game, result);
-          setState({result, advanced});
         }
+        const now = Date.now();
+        pending = pendingDraw(pending, previous, result, now);
+        const drawing = result.drawing || !!pending;
+        const confirmed = result.drawing ? previous : result;
+        waitingSince = drawing ? (pending?.since ?? waitingSince ?? now) : undefined;
         failures = 0;
-        delay = delayUntilCheck(game, result, Date.now(), waitingSince);
+        delay = delayUntilCheck(game, {drawing, next: confirmed?.next}, now, waitingSince);
+        setState({
+          result: confirmed,
+          advanced,
+          drawing,
+          waiting: pending?.id,
+          inProgress: result.drawing && !result.waiting,
+          retryAt: drawing ? now + delay : undefined,
+        });
       } catch {
         if (request === controller) {
           delay = retryDelay(game, previous, ++failures);
-          setState({error: true, result: previous});
+          setState({error: true, result: previous, waiting: pending?.id, retryAt: Date.now() + delay});
         }
       } finally {
         clearTimeout(timeout);
         if (request === controller) {
+          if (pending) pendingByGame.set(game, pending);
+          else pendingByGame.delete(game);
           request = null;
           if (auto && visible()) timer = setTimeout(update, delay);
         }
@@ -110,13 +124,27 @@ export function useUpdates(game, data, auto, setAuto) {
   return {...state, auto, toggle: () => setAuto((v) => !v), refresh: () => check.current?.()};
 }
 
-function NextDraw({next, auto}) {
+function useSecondsUntil(at) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const remaining = Math.ceil((next.at - now) / 1000);
+  return Math.max(0, Math.ceil((at - now) / 1000));
+}
+
+function RetryCountdown({at}) {
+  const seconds = useSecondsUntil(at);
+  return (
+    <span className="upcoming">
+      <Clock3 size={15} />
+      Kiểm tra lại sau <b>{seconds} giây</b>
+    </span>
+  );
+}
+
+function NextDraw({next, auto}) {
+  const remaining = useSecondsUntil(next.at);
   if (remaining <= 0)
     return (
       <span className="upcoming">
@@ -140,13 +168,15 @@ export function Updates({live}) {
   const message = offline
     ? 'Mất kết nối'
     : error
-      ? result
-        ? 'Giữ kết quả đã xác nhận lúc'
-        : 'Chưa xác nhận được · dùng dữ liệu kho'
+      ? live.waiting
+        ? 'Chưa xác nhận được kỳ #' + live.waiting
+        : result
+          ? 'Giữ kết quả đã xác nhận lúc'
+          : 'Chưa xác nhận được · dùng dữ liệu kho'
       : drawing
-        ? live.waiting
-          ? 'Đang chờ kết quả #' + live.waiting
-          : 'Đang quay · chờ xác nhận'
+        ? live.inProgress || !live.waiting
+          ? 'Đang quay · chờ xác nhận'
+          : 'Đang chờ kết quả #' + live.waiting
         : loading
           ? 'Đang kiểm tra Vietlott…'
           : result
@@ -158,9 +188,14 @@ export function Updates({live}) {
     <div className="updates">
       <span className="check-status" role="status">
         <i className={error || offline ? 'warning' : result && !drawing ? 'good' : ''} />
-        {message} {result && !offline && !loading && !drawing && clock.format(result.checked)}
+        {message}{' '}
+        {result && !offline && !loading && !drawing && !live.waiting && clock.format(result.checked)}
       </span>
-      {result?.next && !drawing && !offline && <NextDraw next={result.next} auto={auto} />}
+      {auto && live.retryAt && !offline ? (
+        <RetryCountdown at={live.retryAt} />
+      ) : (
+        result?.next && !drawing && !offline && <NextDraw next={result.next} auto={auto} />
+      )}
       <div className="update-buttons">
         <button
           onClick={live.toggle}

@@ -99,9 +99,19 @@ export async function checkNavigation(browser, origin) {
     await page.waitForSelector('.matrix-grid');
     assert.equal(await page.title(), original);
     assert.equal(await page.locator('link[rel=alternate]').count(), 1);
-    await page.route('**/data/keno.json', (r) => r.abort());
+    let attempts = 0;
+    await page.route('**/data/keno.json', (r) => (++attempts === 1 ? r.abort() : r.continue()));
     await page.goto(origin + '/keno/du-lieu/');
     await page.locator('.check-status').filter({hasText: 'bản lưu'}).waitFor();
+    assert.equal(
+      await page.locator('.sources .download').evaluate((el) => el.href),
+      origin + '/data/keno.csv',
+    );
+    const documentCount = documents.length;
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.waitForSelector('.update-buttons');
+    assert.equal(attempts, 2);
+    assert.equal(documents.length, documentCount);
     assert.equal(
       await page.locator('.sources .download').evaluate((el) => el.href),
       origin + '/data/keno.csv',

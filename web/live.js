@@ -87,6 +87,19 @@ export function mergeRecent(saved, official) {
   return rows.slice(0, 30);
 }
 
+// A changed next_date is not evidence that the due draw was published.
+// Pass a complete result here only after it has passed the overlap checks.
+export function pendingDraw(pending, previous, result, now = Date.now()) {
+  const latest = result?.recent?.[0]?.id;
+  if (pending && (!latest || latest < pending.id)) return pending;
+  if (previous?.next?.at <= now && (!latest || latest < previous.next.id))
+    return {id: previous.next.id, since: previous.next.at};
+  if (result?.waiting && (!previous || result.waiting > previous.recent[0].id))
+    return {id: result.waiting, since: now};
+  if (result?.next?.at <= now) return {id: result.next.id, since: result.next.at};
+  return null;
+}
+
 // Wait for the advertised event. On long breaks, recheck the schedule
 // periodically in case Vietlott moves the draw.
 const scheduleCheck = 30 * 60_000;
@@ -96,9 +109,9 @@ export function delayUntilCheck(game, result, now = Date.now(), waitingSince = n
   const fast = products[game]?.fast;
   if (result?.drawing || remaining <= 0) {
     const elapsed = now - Math.min(waitingSince, result?.next?.at ?? now);
-    if (elapsed >= 600_000) return 60_000;
-    if (elapsed >= 120_000) return 30_000;
-    return fast ? 5_000 : 10_000;
+    const retry = elapsed >= 600_000 ? 60_000 : elapsed >= 120_000 ? 30_000 : fast ? 5_000 : 10_000;
+    // A revised deadline can shorten the retry, but never defer it.
+    return remaining > 0 ? Math.min(retry, remaining) : retry;
   }
   if (!Number.isFinite(remaining)) return fast ? 30_000 : 300_000;
   return Math.min(remaining, scheduleCheck);
