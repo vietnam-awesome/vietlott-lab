@@ -116,7 +116,7 @@ Mở [dashboard](http://127.0.0.1:8000/). Máy chủ Node.js lắng nghe trên 1
 
 ### Triển khai web
 
-PR chạy kiểm thử và tạo artifact **vietlott-lab-web**. Giải nén và phục vụ thư mục bằng máy chủ HTTP. Khi dùng GitHub Pages, chọn **Settings → Pages → Source → GitHub Actions**. Workflow Research triển khai thư mục `dist/` sau khi main qua kiểm tra và sau mỗi lần đồng bộ thành công. Lịch mặc định 20:37 giờ Việt Nam mỗi ngày, kể cả với Keno và Bingo18. Lịch này áp dụng cho kho phân tích và CSV. Kết quả mới nhất trên trình duyệt có lịch kiểm tra riêng.
+PR chạy kiểm thử và tạo artifact **vietlott-lab-web-pr-N** và ảnh giao diện **screenshots-pr-N**. Giải nén và phục vụ thư mục bằng máy chủ HTTP. Khi dùng GitHub Pages, chọn **Settings → Pages → Source → GitHub Actions**. Sau Research, workflow Pages and PR previews triển khai thư mục `dist/` sau khi main qua kiểm tra và sau mỗi lần đồng bộ thành công. Lịch mặc định 20:37 giờ Việt Nam mỗi ngày, kể cả với Keno và Bingo18. Lịch này áp dụng cho kho phân tích và CSV. Kết quả mới nhất trên trình duyệt có lịch kiểm tra riêng.
 
 ### Tổ chức mã nguồn
 
@@ -191,3 +191,9 @@ Trong **Lịch sử**, ePlus hiển thị bộ số đã công bố cho mã kỳ
 Commit đầu công bố bộ số trong data/eplus.json. Sau khi push thành công, runner ghi thời điểm xác nhận và SHA bằng commit thứ hai. Trang liên kết đến bản công bố gốc. Kho giữ khoảng 100 kỳ đã qua và các kỳ tương lai, các phiên bản cũ vẫn có trong Git. Nếu thiếu lịch, push lỗi hoặc quá giờ, có thể không có dự đoán hợp lệ.
 
 Trong 30 kỳ gần nhất, chỉ chấm bộ số có xác nhận trước giờ quay của lô và trước thời gian kết quả tương ứng (giờ Việt Nam). Nếu chỉ biết ngày kết quả, yêu cầu công bố trước ngày đó. Tỷ lệ trùng bằng số phần tử trùng chia tổng phần tử dự đoán đã chấm, tách riêng số đặc biệt. Không tạo lại dự đoán sau quay.
+
+## Giao diện và xem trước
+
+Công tắc **Chế độ tối** dùng Switch và [màu giao diện beUI](https://beui.dev/docs/theme). Lần đầu web theo hệ thống, sau đó lưu lựa chọn trên trình duyệt. Áp dụng cả khi mở trực tiếp trang kết quả.
+
+Sau khi workflow Pages and PR previews có trên main, mỗi PR nội bộ qua Research có bản xem tại `https://vietlott.eplus.dev/pr-preview/pr-<số PR>/`. Mở liên kết trong phần Summary của lần triển khai Pages. Bản xem trước dùng artifact CI còn hạn (30 ngày). Fork chỉ có artifact. Khi merge hoặc đóng PR nội bộ, Research xóa hai nhóm artifact theo số PR. Lần triển khai tiếp theo dựng lại thư mục từ các PR còn mở và bỏ bản cũ. Có thể chạy Pages and PR previews thủ công trên main để đồng bộ lại. Các bản xem trước dùng chung tên miền với trang chính, chỉ cấp quyền tạo nhánh nội bộ cho người tin cậy.

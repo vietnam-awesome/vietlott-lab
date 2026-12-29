@@ -109,7 +109,7 @@ export async function checkScheduledDraw(browser, url) {
   await page.goto(url + '/#analysis/power655');
   await page.locator('.upcoming').waitFor();
   await page.getByLabel('Khoảng thống kê').selectOption({index: 1});
-  await page.getByRole('switch').click();
+  await page.getByRole('switch', {name: 'Tính cả số đặc biệt'}).click();
   await page.getByRole('radio', {name: 'Ngày vắng'}).click();
   await page.evaluate(() => window.scrollTo(0, 390));
   await page.clock.fastForward(40000);
@@ -132,7 +132,7 @@ export async function checkScheduledDraw(browser, url) {
   assert.equal(requests, 4);
   assert.ok(await page.evaluate(() => window.scrollY > 0));
   assert.equal(await page.getByLabel('Khoảng thống kê').inputValue(), '1');
-  assert.equal(await page.getByRole('switch').getAttribute('aria-checked'), 'true');
+  assert.equal(await page.getByRole('switch', {name: 'Tính cả số đặc biệt'}).getAttribute('aria-checked'), 'true');
   assert.equal(await page.getByRole('radio', {name: 'Ngày vắng'}).getAttribute('aria-checked'), 'true');
   assert.deepEqual(errors, []);
   await page.close();

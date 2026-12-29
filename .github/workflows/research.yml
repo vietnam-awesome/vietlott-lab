@@ -1,6 +1,7 @@
 name: Research
 on:
   pull_request:
+    types: [opened, synchronize, reopened, closed]
   push:
     branches: [main]
   schedule:
@@ -12,6 +13,7 @@ permissions:
 
 jobs:
   check:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -29,13 +31,44 @@ jobs:
           npm run build
           git diff --exit-code -- data/
       - name: Check all seven products on mobile and desktop
+        env:
+          SCREENSHOTS: ${{ github.event_name == 'pull_request' && 'screenshots' || '' }}
         run: npm run test:web
       - uses: actions/upload-artifact@v6
         if: github.event_name == 'pull_request'
         with:
-          name: vietlott-lab-web
+          name: screenshots-pr-${{ github.event.number }}
+          path: screenshots/
+          retention-days: 30
+      - uses: actions/upload-artifact@v6
+        if: github.event_name == 'pull_request'
+        with:
+          name: vietlott-lab-web-pr-${{ github.event.number }}
           path: dist/
-          retention-days: 7
+          retention-days: 30
+      - name: Show preview path for internal pull requests
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          echo 'Preview after Pages deployment → [PR #${{ github.event.number }}](https://vietlott.eplus.dev/pr-preview/pr-${{ github.event.number }}/)' >> "$GITHUB_STEP_SUMMARY"
+
+  cleanup:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Remove this PR's preview artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+        run: |
+          set -euo pipefail
+          for kind in vietlott-lab-web screenshots; do
+            ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$kind-pr-$PR&per_page=100" --jq '.artifacts[].id')
+            for id in $ids; do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+            done
+          done
 
   refresh:
     needs: check
@@ -90,39 +123,3 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: node scripts/publish-forecasts.mjs
-
-  pages:
-    needs: [check, refresh, forecasts]
-    if: >-
-      always() && !cancelled() && github.ref == 'refs/heads/main' &&
-      needs.check.result == 'success' &&
-      (needs.refresh.result == 'success' || needs.refresh.result == 'skipped')
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      # A GITHUB_TOKEN push from refresh does not trigger another push workflow.
-      - uses: actions/checkout@v6
-        with:
-          ref: main
-          persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-      - id: deploy
-        uses: actions/deploy-pages@v4

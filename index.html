@@ -4,6 +4,33 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f6f7fb" />
+    <script>
+      (() => {
+        const key = 'vietlott-theme';
+        const system = matchMedia('(prefers-color-scheme: dark)');
+        let saved;
+        try { saved = localStorage.getItem(key); } catch {}
+        function apply() {
+          const dark = saved ? saved === 'dark' : system.matches;
+          document.documentElement.classList.toggle('dark', dark);
+          document.querySelector('meta[name="theme-color"]').content = dark ? '#151515' : '#f6f7fb';
+          document.querySelector('.theme-switch button')?.setAttribute('aria-checked', String(dark));
+          window.dispatchEvent(new Event('themechange'));
+        }
+        window.setVietlottTheme = dark => {
+          saved = dark ? 'dark' : 'light';
+          try { localStorage.setItem(key, saved); } catch {}
+          apply();
+        };
+        apply();
+        system.addEventListener('change', apply);
+        document.addEventListener('DOMContentLoaded', apply);
+        document.addEventListener('click', event => {
+          if (event.target.closest('.archive-page .theme-switch button'))
+            window.setVietlottTheme(!document.documentElement.classList.contains('dark'));
+        });
+      })();
+    </script>
     <meta
       name="description"
       content="Tra cứu kết quả quay và thống kê tần suất của Power, Mega, Lotto, Keno, Bingo18, Max 3D và Max 3D Pro. Tải dữ liệu từng kỳ dưới dạng CSV."

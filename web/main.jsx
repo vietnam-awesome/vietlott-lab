@@ -20,6 +20,7 @@ import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/700.css';
 import './style.css';
 import './archive.css';
+import './beui/theme.css';
 import {mergeRecent} from './live.js';
 import {useUpdates, Updates, Skeleton} from './Updates.jsx';
 import {Insights, loadInsights} from './Insights.jsx';
@@ -75,6 +76,21 @@ function Results({game, values, full = false}) {
   );
 }
 
+function ThemeSwitch() {
+  const current = () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+  const [dark, setDark] = useState(current);
+  useEffect(() => {
+    const sync = () => setDark(current());
+    window.addEventListener('themechange', sync);
+    return () => window.removeEventListener('themechange', sync);
+  }, []);
+  return (
+    <div className="theme-switch">
+      <Switch checked={dark} onCheckedChange={value => window.setVietlottTheme(value)} label="Chế độ tối" />
+    </div>
+  );
+}
+
 export function Header({game, view}) {
   return (
     <header>
@@ -95,9 +111,12 @@ export function Header({game, view}) {
             </a>
           ))}
         </nav>
-        <a className="github" href={repo}>
-          GitHub <ArrowUpRight size={16} />
-        </a>
+        <div className="header-actions">
+          <ThemeSwitch />
+          <a className="github" href={repo}>
+            GitHub <ArrowUpRight size={16} />
+          </a>
+        </div>
       </div>
     </header>
   );
