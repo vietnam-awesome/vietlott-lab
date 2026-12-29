@@ -96,8 +96,14 @@ try {
       await page.locator('nav a[href="' + routeFor(game, view).path + '"]').click();
       await page.waitForSelector({analysis: '.matrix-grid', history: '.draw', data: '.download'}[view]);
       if (view === 'history') {
-        await page.locator('.eplus summary').click();
-        assert.equal(await page.locator('.eplus article').count(), 30);
+        const summary = page.locator('.eplus summary');
+        if (await summary.count()) {
+          await summary.click();
+          assert.ok(await page.locator('.eplus article').count() > 0);
+        } else {
+          assert.match(await page.locator('.eplus').innerText(), /Chưa có kỳ đủ điều kiện/);
+        }
+        assert.equal(await page.locator('.eplus .balls').count(), 0);
       }
       for (const width of [320, 390, 768, 1366]) {
         await page.setViewportSize({width, height: 900});

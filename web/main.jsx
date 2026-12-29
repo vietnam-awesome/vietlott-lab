@@ -24,7 +24,7 @@ import {mergeRecent} from './live.js';
 import {useUpdates, Updates, Skeleton} from './Updates.jsx';
 import {Insights, loadInsights} from './Insights.jsx';
 import {Switch, Tabs} from './beui/Controls.jsx';
-import {predict, compare} from '../src/eplus.mjs';
+import {certified, scored} from '../src/eplus.mjs';
 import {rank, gapBand} from '../statistics.mjs';
 import {repo, games} from '../src/catalog.js';
 import {analyses, sections, routeFor} from '../src/routes.js';
@@ -377,16 +377,25 @@ function Research({test}) {
   );
 }
 
-function Forecast({game, recent}) {
-  const latest = recent[0].id;
-  const next = pad(Number(latest) + 1, latest.length);
-  const rows = recent.slice(0, 30).map(({id, values}) => {
-    const picks = predict(game, id);
-    return {id, values, picks, ...compare(game, picks, values)};
-  });
+function Forecast({game, recent, ledger, next}) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    setNow(Date.now());
+    if (!next) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, next.at - Date.now()));
+    return () => clearTimeout(timer);
+  }, [next?.at]);
+  const record = next && ledger[next.id];
+  const ready = next && next.at > now && certified(record, next.at);
+  const rows = scored(game, recent, ledger);
+  function proof(row) {
+    return <a href={repo + '/blob/' + row.commit + '/data/eplus.json'}>
+      Công bố lúc {new Date(row.published).toLocaleString('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh'})} (VN)
+    </a>;
+  }
   const hits = rows.reduce((sum, row) => sum + row.hits, 0);
-  const total = rows.length * rows[0].count;
-  const extra = rows[0].bonus !== null;
+  const total = rows.length * (rows[0]?.count ?? 0);
+  const extra = rows[0]?.bonus != null;
   const unit = game.startsWith('max') ? 'bộ ba đặc biệt' : game === 'bingo18' ? 'mặt' : 'số chính';
   function numbers(values) {
     const main = values.slice(0, rows[0].count);
@@ -395,25 +404,32 @@ function Forecast({game, recent}) {
   }
   return (
     <section className="panel eplus">
-      <h2>Dự đoán ePlus · Kỳ #{next}</h2>
-      <Results game={game} values={predict(game, next)} />
-      <p>Bộ số mô phỏng theo sản phẩm và mã kỳ, không làm tăng cơ hội trúng thưởng.</p>
-      <details>
+      <h2>Dự đoán ePlus</h2>
+      {ready ? (
+        <>
+          <p>Kỳ #{next.id} · Dự kiến quay {next.stamp} (VN)</p>
+          <Results game={game} values={record.picks} />
+          <p>{proof(record)}</p>
+        </>
+      ) : <p>{!next ? 'Đang chờ lịch quay được xác nhận.' : next.at <= now
+        ? 'Đã đến giờ quay. Đang chờ kết quả.' : 'Chưa có dự đoán được xác nhận cho kỳ #' + next.id + '.'}</p>}
+      <p>Bộ số ngẫu nhiên để tham khảo. Chỉ chấm dự đoán đã công bố trước giờ quay.</p>
+      {!rows.length ? <p>Chưa có kỳ đủ điều kiện đối chiếu.</p> : <details>
         <summary>
-          Kiểm tra lại {rows.length} kỳ gần nhất · Trùng {hits}/{total} {unit} ({(100 * hits / total).toLocaleString('vi-VN', {maximumFractionDigits: 2})}%)
+          Đã chấm {rows.length}/{Math.min(30, recent.length)} kỳ gần nhất · Trùng {hits}/{total} {unit} ({(100 * hits / total).toLocaleString('vi-VN', {maximumFractionDigits: 2})}%)
         </summary>
         {extra && <p>Số đặc biệt trùng {rows.filter(r => r.bonus).length}/{rows.length} kỳ.</p>}
-        <p>Các bộ số cũ được tạo lại theo cùng thuật toán, chưa được xác nhận là đã công bố trước giờ quay.
-          Mỗi số chỉ được ghép một lần, không xét thứ tự. Tỷ lệ trên tính theo số phần tử trùng, không phải tỷ lệ trúng giải.</p>
+        <p>Kỳ chỉ có ngày quay cần bản ghi từ trước ngày đó. Mỗi số chỉ được ghép một lần, không xét thứ tự. Tỷ lệ trên tính theo số phần tử trùng, không phải tỷ lệ trúng giải.</p>
         {rows.map(row => (
           <article key={row.id}>
             <strong>#{row.id} · Trùng {row.hits}/{row.count} {unit}
               {extra && (row.bonus ? ' · Trùng số đặc biệt' : ' · Lệch số đặc biệt')}</strong>
             <div>ePlus <b>{numbers(row.picks)}</b></div>
             <div>Thực tế <b>{numbers(row.values)}</b></div>
+            {proof(row)}
           </article>
         ))}
-      </details>
+      </details>}
     </section>
   );
 }
@@ -427,7 +443,7 @@ function DrawHistory({game, data, live}) {
   const gaps = Number(recent[0].id) - Number(recent.at(-1).id) + 1 - recent.length;
   return (
     <>
-      <Forecast game={game} recent={recent} />
+      <Forecast game={game} recent={recent} ledger={data.forecasts ?? {}} next={live.result?.next} />
       {p && (
         <section className="panel">
           <h2>

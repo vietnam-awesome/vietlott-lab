@@ -35,3 +35,33 @@ export function compare(game, picks, values) {
   }
   return {hits, count, bonus: extra ? Number(picks[count]) === Number(values[count]) : null};
 }
+
+// Only the publisher generates picks. Never regenerate missing entries when scoring.
+export function prepare(game, next, ledger, now) {
+  if (!next || !Number.isFinite(next.at) || next.at <= now + 60000) return [];
+  const fast = game === 'keno' || game === 'bingo18';
+  const rows = [];
+  const first = Number(next.id);
+  for (let i = 0; i < (fast ? 800 : 8); i++) {
+    const id = String(first + i).padStart(next.id.length, '0');
+    if (ledger[id]) continue;
+    rows.push({id, picks: predict(game, id), earliest: next.at});
+  }
+  return rows;
+}
+
+export function certified(record, cutoff) {
+  return !!record && /^[a-f0-9]{40}$/.test(record.commit) &&
+    Number.isSafeInteger(record.published) && record.published > 0 &&
+    record.published < record.earliest && record.published < cutoff;
+}
+
+export function scored(game, recent, ledger) {
+  return recent.slice(0, 30).flatMap(draw => {
+    const record = ledger[draw.id];
+    // With date-only history, require publication before the start of that day.
+    const cutoff = Date.parse(draw.date + 'T' + (draw.time || '00:00') + ':00+07:00');
+    if (!certified(record, cutoff)) return [];
+    return [{...draw, ...record, ...compare(game, record.picks, draw.values)}];
+  });
+}
