@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Khám phá tần suất các số Power 6/55 và Mega 6/45, kiểm chứng giả thuyết bằng dữ liệu từng kỳ quay.">
+  <title>Vietlott Lab · Phân tích kết quả quay số</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header><nav>
+    <strong><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#254ec5"/><path d="M8 23V13m8 10V7m8 16v-6" stroke="white" stroke-width="4"/><circle cx="24" cy="10" r="2.5" fill="#ffbb62"/></svg> Vietlott Lab</strong>
+    <a href="https://github.com/vietnam-awesome/vietlott-lab">GitHub ↗</a>
+  </nav></header>
+  <main>
+    <div class="row">
+      <h1>Phân tích kỳ quay</h1>
+      <div class="switch" id="game" role="group" aria-label="Sản phẩm">
+        <button value="power655" aria-pressed="true">Power 6/55</button>
+        <button value="mega645" aria-pressed="false">Mega 6/45</button>
+      </div>
+    </div>
+    <p id="status" role="status">Đang tải dữ liệu…</p>
+    <div id="content" hidden>
+      <section class="latest row">
+        <div><small>KỲ GẦN NHẤT TRONG DỮ LIỆU</small><h2 id="last"></h2></div>
+        <div id="balls"></div>
+        <a id="csv" download>Tải lịch sử CSV ↓</a>
+      </section>
+      <section class="paper">
+        <div class="row">
+          <div><h2>Tần suất 6 số chính</h2><p id="range"></p></div>
+          <div class="switch" id="period" role="group" aria-label="Số kỳ thống kê"></div>
+        </div>
+        <div class="chart">
+          <div>
+            <div id="grid" aria-label="Số và số lần xuất hiện"></div>
+            <div class="legend">Ít lần <i></i> Nhiều lần</div>
+          </div>
+          <aside>
+            <small>XUẤT HIỆN NHIỀU NHẤT</small>
+            <div id="ranking"></div>
+            <p id="expected"></p>
+          </aside>
+        </div>
+      </section>
+      <section class="paper">
+        <small>KIỂM CHỨNG TRÊN TOÀN BỘ LỊCH SỬ</small>
+        <h2>Số hay ra có tiếp tục xuất hiện nhiều hơn?</h2>
+        <p id="method"></p>
+        <div id="scores"></div>
+        <p id="interval"></p>
+        <details><summary>Cách tính và giới hạn</summary>
+          <p>Mỗi kỳ chỉ dùng 100 kỳ ngay trước đó để chọn riêng 6 số xuất hiện nhiều nhất và 6 số ít nhất. Khi bằng lượt, ưu tiên số nhỏ hơn. Không tính số đặc biệt.</p>
+          <p>Với N số và 6 số được rút đều, mốc ngẫu nhiên là 36/N số trùng mỗi kỳ. Dải 95% dùng xấp xỉ chuẩn cho trung bình theo phân phối siêu bội, xét riêng từng phương pháp. Đây là kiểm tra trên dữ liệu lịch sử. Tần suất quá khứ không làm tăng xác suất ở kỳ quay độc lập tiếp theo.</p>
+        </details>
+      </section>
+    </div>
+    <footer>Nghiên cứu độc lập · Nguồn dữ liệu <a href="https://github.com/vietvudanh/vietlott-data">vietvudanh/vietlott-data</a> · <a href="https://github.com/vietnam-awesome/vietlott-lab#dữ-liệu">Ghi chú dữ liệu</a></footer>
+  </main>
+</body>
+</html>

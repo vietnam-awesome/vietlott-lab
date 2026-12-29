@@ -1,0 +1,54 @@
+name: Research
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '37 13 * * *' # 20:37 in Vietnam, after evening draws
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -v
+      - run: node --check app.js
+      - name: Check both games on mobile and desktop
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 &
+          trap 'kill $!' EXIT
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8000/ -o /dev/null
+          google-chrome --headless --disable-gpu --virtual-time-budget=5000 --dump-dom \
+            http://127.0.0.1:8000/tests/dashboard.html > "$RUNNER_TEMP/result.html"
+          grep -q 'data-result="passed"' "$RUNNER_TEMP/result.html" || {
+            cat "$RUNNER_TEMP/result.html"
+            exit 1
+          }
+
+  refresh:
+    needs: check
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency: refresh-data
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 research.py --refresh
+      - run: python3 -m unittest discover -s tests -v
+      - name: Save validated additions only
+        run: |
+          git add data/power655.csv data/mega645.csv data/report.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'data: refresh draw history and rolling analysis'
+          git push origin HEAD:main
