@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Dashboard smoke test</title>
+<body>
+<iframe src="../index.html" width="390" height="900"></iframe>
+<script>
+const frame = document.querySelector('iframe');
+function assert(condition, message) {
+  if (!condition) {
+    document.body.append('FAIL ' + message);
+    throw new Error(message);
+  }
+}
+frame.onload = async () => {
+  const page = frame.contentDocument;
+  const find = q => page.querySelector(q);
+  for (let i = 0; i < 100 && find('#content').hidden; i++) {
+    await new Promise(done => setTimeout(done, 25));
+  }
+  assert(!find('#content').hidden, 'Failed to load JSON');
+  for (const width of [320, 390, 1280]) {
+    frame.width = width;
+    for (const [game, pool, balls] of [['mega645', 45, 6], ['power655', 55, 7]]) {
+      find('button[value=' + game + ']').click();
+      assert(find('#grid').children.length === pool, 'Wrong pool');
+      assert(find('#balls').children.length === balls, 'Wrong bonus');
+      assert(find('#csv').href.endsWith(game + '.csv'), 'Wrong CSV link');
+      assert(find('#scores').children.length === 3, 'Missing backtest');
+      const periods = page.querySelectorAll('#period button');
+      assert(periods.length === 5, 'Wrong window count');
+      for (const button of periods) {
+        button.click();
+        assert(button.getAttribute('aria-pressed') === 'true', 'Inactive filter');
+        assert(page.documentElement.scrollWidth <= width, 'Overflow at ' + width);
+      }
+    }
+  }
+  document.body.dataset.result = 'passed';
+};
+</script>
