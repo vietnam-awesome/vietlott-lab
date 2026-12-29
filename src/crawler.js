@@ -6,7 +6,7 @@ import {archivePage, latest, prizes} from './extractors.js';
 const agent = 'Vietlott-Lab/1.0 (+https://github.com/vietnam-awesome/vietlott-lab)';
 const maxBytes = 4_000_000;
 
-export async function download(url) {
+export async function download(url, limit = maxBytes) {
   const response = await fetch(url, {
     headers: {'User-Agent': agent}, signal: AbortSignal.timeout(15_000), redirect: 'error'
   });
@@ -19,7 +19,7 @@ export async function download(url) {
   let size = 0;
   for await (const chunk of response.body) {
     size += chunk.byteLength;
-    if (size > maxBytes) throw new NonRetryableError('Oversized response');
+    if (size > limit) throw new NonRetryableError('Oversized response');
     chunks.push(chunk);
   }
   return new TextDecoder('utf-8', {fatal: true}).decode(Buffer.concat(chunks));

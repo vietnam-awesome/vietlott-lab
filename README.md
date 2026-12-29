@@ -1,5 +1,20 @@
 # Vietlott Lab
 
+Tra cứu và phân tích kết quả **7 sản phẩm Vietlott** trên máy tính hoặc điện thoại. Web gồm ba mục Phân tích, Lịch sử và Dữ liệu. Mỗi sản phẩm có đường dẫn riêng để chia sẻ, chẳng hạn `#analysis/lotto535`, `#history/max3dpro` và `#data/keno`.
+
+[![Giao diện phân tích trên máy tính](docs/desktop.webp)](docs/desktop.webp)
+
+[Xem giao diện trên điện thoại](docs/mobile.webp)
+
+| Sản phẩm | Cách đọc kết quả và thống kê |
+|---|---|
+| Power 6/55 | 6 số chính, tùy chọn tính thêm số đặc biệt |
+| Mega 6/45 | 6 số chính từ 01 đến 45 |
+| [Lotto 5/35](https://vietlott.vn/vi/san-pham/lotto-5-35/ket-qua.html) | 5 số chính và ma trận riêng cho số đặc biệt 01–12 |
+| [Keno](https://vietlott.vn/vi/san-pham/keno/ket-qua.html) | 20 số khác nhau trong 01–80 |
+| [Bingo18](https://vietlott.vn/vi/san-pham/bingo-18/ket-qua.html) | Tổng 03–18 hoặc từng mặt 1–6, đếm cả lần lặp |
+| [Max 3D](https://vietlott.vn/vi/san-pham/max-3d/ket-qua.html) và [Max 3D Pro](https://vietlott.vn/vi/san-pham/max-3d-pro/ket-qua.html) | Thống kê riêng từng sản phẩm, chọn cặp đặc biệt hoặc cả 20 bộ ba. Ma trận phân trang từ 000 đến 999 |
+
 **Liệu sáu số xuất hiện nhiều nhất trong 100 kỳ gần đây có trùng nhiều hơn ở kỳ tiếp theo?** Vietlott Lab kiểm tra giả thuyết này với Power 6/55 và Mega 6/45. Bạn có thể xem tần suất, tải dữ liệu và chạy lại phép thử trên máy của mình.
 
 Dự án nghiên cứu độc lập của cộng đồng, không đại diện cho Vietlott. Các kết quả dưới đây chỉ mô tả dữ liệu quá khứ.
@@ -8,11 +23,11 @@ Dự án nghiên cứu độc lập của cộng đồng, không đại diện c
 
 - **Ngày vắng mặt** tính từ lần xuất hiện gần nhất của từng số đến ngày quay mới nhất của sản phẩm. Một số xuất hiện trong kỳ đó có giá trị 0 ngày. Chọn một ô để xem ngày gần nhất, số ngày, số kỳ đã vắng và tần suất.
 - **Tần suất** đếm số lần xuất hiện trong 10, 30, 100, 500 kỳ hoặc toàn bộ lịch sử. Màu thay đổi theo khoảng đang xem. Bộ lọc này không cắt ngắn lịch sử dùng để tính ngày vắng mặt.
-- **Top 10** xếp theo chỉ số đang xem. Nếu bằng nhau, số nhỏ hơn đứng trước. Bạn có thể đổi thứ tự ma trận hoặc mở 10 kỳ gần nhất để kiểm tra kết quả.
+- **Top 10** xếp theo chỉ số đang xem. Nếu bằng nhau, số nhỏ hơn đứng trước. Bạn có thể đổi thứ tự ma trận hoặc mở 30 kỳ gần nhất để kiểm tra kết quả.
 - **Tính cả số đặc biệt** chỉ có ở Power 6/55. Mặc định ma trận và Top 10 tính 6 số chính. Khi bật, số đặc biệt cũng được tính cho cả ngày vắng mặt và tần suất. Ví dụ ở kỳ #01442, số 32 vắng 102 ngày nếu chỉ tính 6 số chính và 30 ngày nếu tính thêm số đặc biệt.
 - **Kiểm chứng** tách riêng các giá trị trung bình và dải tham chiếu trong mục có thể mở rộng. Mọi phép kiểm chứng luôn dùng 6 số chính.
 
-Phần thống kê tương tác chạy bằng JavaScript thuần trong [statistics.mjs](statistics.mjs) và [app.js](app.js). Cách tính ngày theo mốc kỳ cuối và cách sắp thứ tự tham khảo [Vietlott Data](https://vietvudanh.github.io/vietlott-data/) và [DaysSince trong mã Go](https://github.com/vietvudanh/vietlott-data/blob/main/crawler/internal/render/stats.go). Crawler, đối chiếu nguồn, kiểm thử và tạo báo cáo đều dùng JavaScript trên Node.js 24.
+Web dùng React, Motion và Vite với JavaScript. [Bộ điều khiển](web/beui/Controls.jsx) chuyển từ [Tabs](https://beui.dev/r/tabs.json) và [Switch](https://beui.dev/r/switch.json) của beUI sang JSX với CSS cục bộ, không dùng âm thanh, có hỗ trợ bàn phím và giảm chuyển động. Xem [giấy phép MIT](web/beui/LICENSE). Bộ lọc, ma trận và bảng xếp hạng dùng kết quả [phân tích](src/analysis.js) tạo lúc build. Cách tính ngày theo mốc kỳ cuối và cách sắp thứ tự tham khảo [Vietlott Data](https://vietvudanh.github.io/vietlott-data/) và [DaysSince trong mã Go](https://github.com/vietvudanh/vietlott-data/blob/main/crawler/internal/render/stats.go). Crawler, đối chiếu nguồn, kiểm thử và tạo báo cáo đều dùng JavaScript trên Node.js 24.
 
 ## Kết quả nghiên cứu
 
@@ -36,25 +51,31 @@ npm run build
 npm run serve
 ```
 
-Mở [dashboard](http://127.0.0.1:8000/). Máy chủ Node.js lắng nghe trên 127.0.0.1 và chỉ phục vụ tài nguyên của dashboard cùng trang kiểm tra giao diện. Đặt biến môi trường `PORT` để đổi cổng.
+Mở [dashboard](http://127.0.0.1:8000/). Máy chủ Node.js lắng nghe trên 127.0.0.1 và chỉ phục vụ tài nguyên của dashboard trong thư mục dist. Đặt biến môi trường `PORT` để đổi cổng.
 
 | Lệnh | Tác dụng | Dùng mạng ngoài |
 |---|---|---|
 | `npm start` | Đồng bộ kỳ mới và đối chiếu với nguồn dự phòng | Có |
-| `npm run audit:draws` | Đọc lại toàn bộ lịch sử từ kỳ đầu | Có |
-| `npm run build` | Tạo lại report.json từ CSV và sources.json | Không |
-| `npm run build -- --source-dir /path/to/jsonl` | Nhập hai tệp JSONL trên máy để đối chiếu | Không |
+| `npm run audit:draws` | Đọc lại Power và Mega từ kỳ đầu | Có |
+| `npm run build` | Tạo báo cáo và web tĩnh trong dist/ | Không |
+| `npm run report -- --source-dir /path/to/jsonl` | Nhập hai tệp JSONL trên máy để đối chiếu | Không |
 | `npm test` | Kiểm tra crawler bằng dữ liệu mẫu, kiểm chứng thống kê và máy chủ | Không |
+| `npm run test:web` | Kiểm tra web đã build bằng Chrome, có thể đặt CHROME_PATH | Không |
+
+### Triển khai web
+
+PR chạy kiểm thử và tạo artifact **vietlott-lab-web**. Giải nén và phục vụ thư mục bằng máy chủ HTTP. Khi dùng GitHub Pages, chọn **Settings → Pages → Source → GitHub Actions**. Workflow Research triển khai thư mục `dist/` sau khi main qua kiểm tra và sau mỗi lần đồng bộ thành công. Lịch mặc định 20:37 giờ Việt Nam mỗi ngày, kể cả với Keno và Bingo18. Web hiển thị kỳ gần nhất trong kho, không cập nhật từng phút.
 
 ### Tổ chức mã nguồn
 
 Quy trình tham khảo [arcade-crawler](https://github.com/hoangsvit/arcade-crawler) với Node.js 24, Crawlee, các mô-đun tách theo nhiệm vụ và GitHub Actions. Bảng Vietlott có sẵn trong HTML, nên crawler dùng BasicCrawler, fetch và Cheerio. Chromium chỉ phục vụ kiểm tra giao diện trong CI.
 
 - [src/main.js](src/main.js) điều phối các chế độ chạy, kiểm tra cả hai sản phẩm rồi ghi qua tệp tạm.
-- [src/crawler.js](src/crawler.js) quản lý hàng đợi trong bộ nhớ. Giới hạn hai yêu cầu đồng thời, tối đa hai lần thử lại sau lỗi tạm thời, thời gian tải 15 giây mỗi lần và 4 MB mỗi phản hồi.
+- [src/crawler.js](src/crawler.js) quản lý hàng đợi trong bộ nhớ. Giới hạn hai yêu cầu đồng thời, tối đa hai lần thử lại sau lỗi tạm thời, thời gian tải 15 giây mỗi lần và 4 MB mỗi phản hồi với Power và Mega.
+- [src/sync.js](src/sync.js) và [src/products.js](src/products.js) xử lý năm sản phẩm còn lại. Chỉ hai JSONL lớn của Keno và Bingo18 được phép đến 64 MB.
 - [src/extractors.js](src/extractors.js) đọc HTML, JSON kết quả và cơ cấu giải thưởng.
 - [src/draws.js](src/draws.js) kiểm tra ngày theo giờ Việt Nam, mã kỳ, nguồn dự phòng và tính nhất quán với lịch sử.
-- [src/research.js](src/research.js) tạo các cửa sổ thống kê và kiểm chứng theo thứ tự thời gian. Mã đọc CSV và tính tần suất dùng chung với dashboard.
+- [src/research.js](src/research.js) tạo các cửa sổ thống kê và kiểm chứng theo thứ tự thời gian. Bộ kiểm thử so khớp mọi cửa sổ của Power và Mega với thống kê của web.
 
 ## Phương pháp
 
@@ -80,17 +101,25 @@ Nguồn thứ hai là [vietvudanh/vietlott-data](https://github.com/vietvudanh/v
 
 **Ngoại lệ Power #00944.** Bản dự phòng ban đầu ghi trùng kỳ Mega 23/09/2022. Chỉ khi mã, ngày và toàn bộ bộ số sai trùng khớp, bộ đọc JSONL mới dùng kết quả [14/10/2023](https://vietnambiz.vn/ket-qua-vietlott-power-655-ngay-14102023-jackpot-2-hon-5-ty-dong-tim-thay-chu-nhan-moi-2023101419117252.htm) đã xác minh. Ngoại lệ không áp dụng cho CSV hay kết quả chính thức.
 
-### Cách đồng bộ và đối chiếu
+### Năm sản phẩm bổ sung
+
+Crawler đọc HTML trên vietlott.vn và kết quả đã hoàn tất trên media.vietlott.vn. Mỗi lần chạy, crawler đọc tối đa 40 trang mỗi sản phẩm, nghỉ một giây khi chuyển trang. Các tệp power535, keno, bingo18, 3d, 3d_pro trong [kho JSONL](https://github.com/vietvudanh/vietlott-data/tree/main/data) cung cấp lịch sử ban đầu, đối chiếu và dự phòng. Xung đột ngày hoặc bộ số sẽ dừng đồng bộ. Power và Mega được xử lý trước, sau đó đến nhóm năm sản phẩm. Actions chỉ commit khi cả hai nhóm thành công.
+
+- Keno và Bingo18 có khoảng thiếu trong lịch sử. Web báo số mã kỳ thiếu giữa mã đầu và cuối, không suy diễn dữ liệu bị thiếu. Kho lưu CSV gzip theo quý. Web ghép lại khi build để tải CSV từng sản phẩm.
+- CSV ghi nguồn cho mỗi kỳ. `vn` là Vietlott, `ref` là nguồn phụ, `both` là hai nguồn khớp toàn bộ và `ref+pair` là chỉ xác nhận cặp đặc biệt Max 3D qua HTML. Với Max 3D, các cột n1–n2, n3–n6, n7–n12, n13–n20 lần lượt thuộc giải đặc biệt, nhất, nhì và ba. Nhập dưới dạng văn bản để giữ số 0 ở đầu.
+- Mục Kỳ vắng đếm số bản ghi sau lần xuất hiện cuối, kể cả trong cùng ngày. Mục Ngày vắng dùng ngày lịch. Hai chỉ số này dùng toàn bộ kho. Mục Tần suất chỉ đếm trong khoảng đã chọn.
+
+### Đồng bộ và đối chiếu Power và Mega
 
 - `npm start` đọc trang kết quả mới nhất, lùi từng trang đến kỳ đã xác nhận trước đó nếu cần, rồi lấy kết quả kỳ gần nhất từ [Power](https://media.vietlott.vn/vlp-results/draws/results/power655.json) hoặc [Mega](https://media.vietlott.vn/vlp-results/draws/results/mega645.json). Chỉ chấp nhận JSON đã hoàn tất quay. Sau đó tải JSONL để so sánh các kỳ chung theo mã, ngày, sáu số chính và số đặc biệt.
 - Nếu Vietlott bị lỗi hoặc chậm cập nhật, chương trình dùng các kỳ mới hợp lệ từ JSONL và đánh dấu chờ xác nhận. Khi Vietlott trở lại, các kỳ này được kiểm tra lại. Nếu JSONL lỗi, kết quả chính thức vẫn được lưu. Hai nguồn cùng lỗi, thiếu mã kỳ hoặc kết quả hợp lệ mâu thuẫn sẽ dừng cả đợt trước khi ghi. Xem lỗi trong Actions và đối chiếu bản gốc trước khi sửa.
 - `npm run audit:draws` đọc lại tất cả trang lịch sử với khoảng nghỉ một giây giữa hai trang của mỗi sản phẩm. Lệnh này cần truy cập được kho lịch sử chính thức. Chạy thủ công khi cần kiểm tra lại dữ liệu cũ.
-- `npm run build -- --source-dir /path/to/jsonl` nhập hai tệp đối chiếu đã tải sẵn vào bản sao hiện có, giữ nguyên 197 kỳ đầu Mega. `npm run build` chỉ tạo lại báo cáo từ dữ liệu trong repo.
+- `npm run report -- --source-dir /path/to/jsonl` nhập hai tệp đối chiếu đã tải sẵn vào bản sao hiện có, giữ nguyên 197 kỳ đầu Mega. `npm run build` tạo lại báo cáo và toàn bộ trang web từ dữ liệu trong repo.
 - GitHub Actions kiểm tra PR và các lần push lên main. Lịch đồng bộ chạy lúc 20:37 giờ Việt Nam mỗi ngày hoặc chạy thủ công trên main. Nhánh cần cho phép GitHub Actions ghi các tệp dữ liệu đã qua kiểm tra. Lịch chạy không bảo đảm nguồn đã có kết quả ngay.
 
 ### Định dạng và giới hạn
 
-CSV lưu mã kỳ, ngày tại Việt Nam, 6 số chính tăng dần và cột bonus (trống với Mega). Dashboard tải [report.json](data/report.json) và CSV của sản phẩm đang chọn. Mỗi CSV được giữ trong bộ nhớ đến khi tải lại trang. Nếu kỳ cuối trong CSV khác báo cáo, ứng dụng báo lỗi để tránh trộn hai bản dữ liệu. Thuộc tính `source` cho biết kỳ mới nhất đã được Vietlott xác nhận hay chưa, có khớp nguồn phụ hay không và số kỳ còn chờ.
+Web chỉ lấy một JSON đã tổng hợp cho sản phẩm được chọn, gồm các cửa sổ, số lần xuất hiện, mốc gần nhất và 30 kỳ mới nhất. CSV chỉ tải khi người xem yêu cầu. Khi build, CSV Power và Mega được đối chiếu với kỳ cuối của báo cáo. Thuộc tính `source` cho biết kỳ mới nhất đã được Vietlott xác nhận hay chưa, có khớp nguồn phụ hay không và số kỳ còn chờ.
 
 [sources.json](data/sources.json) ghi mốc liên tục cuối cùng từ Vietlott (`official_through`), các kỳ chính thức sau khoảng trống (`official_extra`) và mốc của nguồn phụ (`reference_through`, tính từ kỳ đầu của nguồn đó). Mốc đã ghi nhận được giữ qua các lần nguồn gián đoạn.
 

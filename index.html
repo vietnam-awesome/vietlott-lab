@@ -1,97 +1,18 @@
 <!doctype html>
 <html lang="vi">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Khám phá tần suất các số Power 6/55 và Mega 6/45, kiểm chứng giả thuyết bằng dữ liệu từng kỳ quay.">
-  <title>Vietlott Lab · Phân tích kết quả quay số</title>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
-</head>
-<body>
-  <header><nav>
-    <strong><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#254ec5"/><path d="M8 23V13m8 10V7m8 16v-6" stroke="white" stroke-width="4"/><circle cx="24" cy="10" r="2.5" fill="#ffbb62"/></svg> Vietlott Lab</strong>
-    <a href="https://github.com/vietnam-awesome/vietlott-lab">GitHub ↗</a>
-  </nav></header>
-  <main>
-    <div class="row">
-      <h1>Thống kê kỳ quay</h1>
-      <div class="switch" id="game" role="group" aria-label="Sản phẩm">
-        <button value="power655" aria-pressed="true">Power 6/55</button>
-        <button value="mega645" aria-pressed="false">Mega 6/45</button>
-      </div>
-    </div>
-    <p id="status" role="status">Đang tải dữ liệu…</p>
-    <div id="content" hidden>
-      <section class="latest row">
-        <div><small>KỲ MỚI NHẤT</small><h2 id="last"></h2></div>
-        <div id="balls"></div>
-        <a id="csv" download>Tải CSV ↓</a>
-      </section>
-      <div class="origin">
-        <div><a id="official">Vietlott ↗</a> · <span id="verification" role="status"></span></div>
-        <details id="prize-panel" hidden>
-          <summary>Giải thưởng kỳ này</summary>
-          <table>
-            <thead><tr><th>Hạng giải</th><th>Giá trị (đ)</th><th>Lượt trúng</th></tr></thead>
-            <tbody id="prize-rows"></tbody>
-          </table>
-          <p id="gross"></p>
-          <p>Jackpot là quỹ chung của từng hạng. Các giải cố định ghi số tiền cho mỗi lượt trúng. Tổng ước tính chỉ tính Jackpot có người trúng, trước thuế.</p>
-        </details>
-      </div>
-      <section class="paper analysis" aria-label="Thống kê từng số">
-        <div class="row controls">
-          <div class="switch" id="metric" role="group" aria-label="Chỉ số">
-            <button value="days" aria-pressed="true">Ngày vắng mặt</button>
-            <button value="count" aria-pressed="false">Tần suất</button>
-          </div>
-          <label id="bonus-control"><input id="bonus" type="checkbox"> Tính cả số đặc biệt</label>
-          <div class="switch" id="period" role="group" aria-label="Số kỳ thống kê" hidden></div>
-        </div>
-        <p id="range"></p>
-        <div class="chart">
-          <div class="matrix">
-            <div class="row">
-              <h2 id="matrix-title"></h2>
-              <select id="order" aria-label="Sắp xếp ma trận">
-                <option value="number">Số tăng dần</option>
-                <option value="metric">Lâu nhất trước</option>
-              </select>
-            </div>
-            <div id="grid" role="group" aria-labelledby="matrix-title"></div>
-            <div class="legend" id="gap-key">
-              <span class="now">Kỳ mới nhất</span><span class="short">1–14 ngày</span>
-              <span class="medium">15–29 ngày</span><span class="long">30+ ngày</span>
-            </div>
-            <div class="legend" id="count-key" hidden>Ít lần <i></i> Nhiều lần</div>
-            <div id="selection" aria-live="polite"></div>
-          </div>
-          <aside>
-            <h2 id="ranking-title"></h2>
-            <ol id="ranking" aria-labelledby="ranking-title"></ol>
-          </aside>
-        </div>
-      </section>
-      <details class="paper fold" id="recent">
-        <summary>10 kỳ quay gần nhất</summary>
-        <p id="bonus-note">Số màu cam là số đặc biệt.</p>
-        <ol id="history"></ol>
-      </details>
-      <details class="paper fold" id="study">
-        <summary>Kiểm chứng trên toàn bộ lịch sử</summary>
-        <p>Phép thử luôn xét 6 số chính và dùng 100 kỳ liền trước mỗi kỳ kiểm tra. Các bộ lọc ở trên chỉ áp dụng cho ma trận và bảng xếp hạng.</p>
-        <h2>Số hay ra có tiếp tục xuất hiện nhiều hơn?</h2>
-        <p id="method"></p>
-        <div id="scores"></div>
-        <p id="interval"></p>
-        <details><summary>Cách tính và giới hạn</summary>
-          <p>Mỗi kỳ chỉ dùng 100 kỳ ngay trước đó để chọn riêng 6 số xuất hiện nhiều nhất và 6 số ít nhất. Khi bằng lượt, ưu tiên số nhỏ hơn. Không tính số đặc biệt.</p>
-          <p>Với N số và 6 số được rút đều, mốc ngẫu nhiên là 36/N số trùng mỗi kỳ. Dải 95% dùng xấp xỉ chuẩn cho trung bình theo phân phối siêu bội, xét riêng từng phương pháp. Đây là kiểm tra trên dữ liệu lịch sử. Tần suất quá khứ không làm tăng xác suất ở kỳ quay độc lập tiếp theo.</p>
-        </details>
-      </details>
-    </div>
-    <footer>Nghiên cứu độc lập · Nguồn chính <a href="https://vietlott.vn/vi/">Vietlott</a> · Đối chiếu và dự phòng <a href="https://github.com/vietvudanh/vietlott-data">vietvudanh/vietlott-data</a> · <a href="https://github.com/vietnam-awesome/vietlott-lab#dữ-liệu">Ghi chú dữ liệu</a></footer>
-  </main>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f7fb" />
+    <meta
+      name="description"
+      content="Tra cứu kết quả quay và thống kê tần suất của Power, Mega, Lotto, Keno, Bingo18, Max 3D và Max 3D Pro. Tải dữ liệu từng kỳ dưới dạng CSV."
+    />
+    <title>Vietlott Lab · Phân tích kết quả quay</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Hãy bật JavaScript để xem thống kê.</noscript>
+    <script type="module" src="./web/main.jsx"></script>
+  </body>
 </html>

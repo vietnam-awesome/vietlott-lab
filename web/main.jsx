@@ -1,0 +1,517 @@
+import React, {useEffect, useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {
+  ChartNoAxesColumn,
+  History,
+  Database,
+  ArrowUpRight,
+  Download,
+  CircleCheck,
+  Grid2X2,
+  Trophy,
+  CalendarDays,
+  Clock3,
+  ChartColumnIncreasing,
+  Info,
+} from 'lucide-react';
+import '@fontsource/be-vietnam-pro/400.css';
+import '@fontsource/be-vietnam-pro/600.css';
+import '@fontsource/be-vietnam-pro/700.css';
+import './style.css';
+import {Switch, Tabs} from './beui/Controls.jsx';
+import {rank, gapBand} from '../statistics.mjs';
+
+const repo = 'https://github.com/vietnam-awesome/vietlott-lab';
+const games = {
+  power655: ['Power 6/55', '#eb4e4b', 'power-6-55'],
+  mega645: ['Mega 6/45', '#f58d22', 'mega-6-45'],
+  lotto535: ['Lotto 5/35', '#16a677', 'lotto-5-35'],
+  keno: ['Keno', '#235bdd', 'keno'],
+  bingo18: ['Bingo18', '#db4588', 'bingo-18'],
+  max3d: ['Max 3D', '#824eda', 'max-3d'],
+  max3dpro: ['Max 3D Pro', '#088da7', 'max-3d-pro'],
+};
+const views = {
+  analysis: ['Phân tích', ChartNoAxesColumn],
+  history: ['Lịch sử', History],
+  data: ['Dữ liệu', Database],
+};
+const cache = new Map();
+const fmt = (n) => n.toLocaleString('vi-VN');
+const date = (s) => (s ? s.split('-').reverse().join('/') : 'Chưa xuất hiện');
+const pad = (n, width = 2) => String(n).padStart(width, '0');
+const tiers = ['Đặc biệt', 'Nhất', 'Nhì', 'Ba'];
+
+function Results({game, values, full = false}) {
+  const max = game.startsWith('max');
+  if (max && full)
+    return (
+      <div className="tiers">
+        {tiers.map((label, i) => (
+          <div key={label}>
+            <b>{label}</b>
+            {values.slice(i * (i + 1), (i + 1) * (i + 2)).join('  ')}
+          </div>
+        ))}
+      </div>
+    );
+  const extra = game === 'power655' || game === 'lotto535';
+  return (
+    <div className={'balls ' + game}>
+      {max && <span>Đặc biệt</span>}
+      {(max ? values.slice(0, 2) : values).map((v, i) => {
+        const special = extra && i === values.length - 1;
+        return (
+          <React.Fragment key={i}>
+            {special && <span>+</span>}
+            <b className={special ? 'bonus' : ''} title={special ? 'Số đặc biệt' : undefined}>
+              {game === 'bingo18' ? v : pad(v)}
+            </b>
+          </React.Fragment>
+        );
+      })}
+      {game === 'bingo18' && <span>Tổng {values.reduce((a, b) => a + b)}</span>}
+    </div>
+  );
+}
+
+function Overview({game, data}) {
+  const latest = data.recent[0];
+  const count = data.windows.at(-1).size;
+  const status = data.source.official
+    ? 'Vietlott'
+    : data.source.pair
+      ? 'Đã khớp giải đặc biệt'
+      : 'Nguồn dự phòng';
+  return (
+    <>
+      <section className="hero">
+        <div>
+          <div className="eyebrow">KẾT QUẢ GẦN NHẤT</div>
+          <h1>
+            {games[game][0]} <span>#{latest.id}</span>
+          </h1>
+          <div className="meta">
+            <CalendarDays size={15} />
+            {date(latest.date)}
+            <i /> {data.source.official && <CircleCheck size={15} />}
+            {status}
+          </div>
+        </div>
+        <Results game={game} values={latest.values} />
+      </section>
+      {data.missing > 0 && (
+        <p className="note">
+          <Info size={16} />
+          Có {fmt(count)} kỳ trong kho. Thiếu {fmt(data.missing)} mã kỳ trong khoảng đã thu thập. Thống kê chỉ
+          tính những kỳ có dữ liệu.
+        </p>
+      )}
+    </>
+  );
+}
+
+function Analysis({game, data}) {
+  const [mode, setMode] = useState(0);
+  const [metric, setMetric] = useState(0);
+  const [period, setPeriod] = useState(
+    Math.max(
+      0,
+      data.windows.findIndex((w) => w.size === 100),
+    ),
+  );
+  const [order, setOrder] = useState('number');
+  const [selected, select] = useState(null);
+  const [page, setPage] = useState(0);
+  const key = ['count', 'days', 'skipped'][metric];
+  const unit = ['lần', 'ngày', 'kỳ'][metric];
+  const max = game.startsWith('max');
+  const label = (n) => pad(n, max ? 3 : 2);
+  const rows = data.series[mode].rows.map((r) => ({...r, count: r.counts[period]}));
+  const sorted = rank(rows, key);
+  const ordered = order === 'number' ? rows : rank(rows, order);
+  const top = sorted.filter((r) => r[key] !== null && (metric || r.count > 0)).slice(0, 10);
+  const best = top[0]?.[key] ?? 0;
+  const low = sorted.at(-1)[key] ?? 0;
+  const focus = rows.find((r) => r.number === selected) ?? top[0];
+  const active = data.windows[period];
+  const level = (r) =>
+    key === 'days' ? gapBand(r.days) : 'c' + Math.round((5 * (r[key] - low)) / (best - low || 1));
+  const value = (r) => (r[key] === null ? '—' : fmt(r[key]) + ' ' + unit);
+  const changeMode = (i) => {
+    setMode(i);
+    select(null);
+    setPage(0);
+  };
+  function pick(r) {
+    select(r.number);
+    setPage(Math.floor(ordered.indexOf(r) / 100));
+  }
+  return (
+    <>
+      <div className="toolbar">
+        <Tabs
+          label="Chỉ số"
+          items={['Tần suất', 'Ngày vắng', 'Kỳ vắng']}
+          value={metric}
+          onChange={(i) => {
+            setMetric(i);
+            select(null);
+            setPage(0);
+          }}
+        />
+        {game === 'power655' ? (
+          <Switch checked={!!mode} onCheckedChange={(v) => changeMode(+v)} label="Tính cả số đặc biệt" />
+        ) : (
+          data.series.length > 1 && (
+            <Tabs
+              label="Nhóm kết quả"
+              items={data.series.map((s) => s.label)}
+              value={mode}
+              onChange={changeMode}
+            />
+          )
+        )}
+        <select
+          aria-label="Khoảng thống kê"
+          value={period}
+          onChange={(e) => {
+            setPeriod(+e.target.value);
+            setPage(0);
+            select(null);
+          }}
+        >
+          {data.windows.map(({size}, i) => (
+            <option key={size} value={i}>
+              {i === data.windows.length - 1 ? 'Tất cả' : fmt(size) + ' kỳ gần nhất'}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="panels">
+        <section className="panel matrix">
+          <div className="heading">
+            <h2>
+              <Grid2X2 />
+              Ma trận số
+            </h2>
+            <select
+              aria-label="Sắp xếp"
+              value={order}
+              onChange={(e) => {
+                setOrder(e.target.value);
+                setPage(0);
+              }}
+            >
+              <option value="number">Theo bộ số</option>
+              <option value="count">Tần suất cao</option>
+              <option value="days">Vắng nhiều ngày</option>
+              <option value="skipped">Vắng nhiều kỳ</option>
+            </select>
+          </div>
+          <p className="subtitle">
+            {metric
+              ? 'Tính đến kỳ #' + data.recent[0].id
+              : fmt(active.size) + ' kỳ  ·  ' + date(active.start) + ' – ' + date(data.recent[0].date)}
+          </p>
+          {max && (
+            <select aria-label="Trang bộ số" value={page} onChange={(e) => setPage(+e.target.value)}>
+              {Array.from({length: 10}, (_, i) => (
+                <option key={i} value={i}>
+                  {order === 'number' ? label(i * 100) + ' – ' + label(i * 100 + 99) : 'Trang ' + (i + 1)}
+                </option>
+              ))}
+            </select>
+          )}
+          <div
+            className="matrix-grid"
+            style={{'--cols': {55: 11, 45: 9, 35: 7, 16: 8, 12: 6, 6: 6}[rows.length] ?? 10}}
+          >
+            {ordered.slice(page * 100, page * 100 + 100).map((r) => (
+              <button
+                className={level(r)}
+                key={r.number}
+                aria-pressed={r === focus}
+                title={date(r.date)}
+                onClick={() => pick(r)}
+              >
+                <b>{label(r.number)}</b>
+                <small>{r[key] === null ? '—' : fmt(r[key])}</small>
+              </button>
+            ))}
+          </div>
+          <div className="legend">
+            {key === 'days' ? (
+              <>
+                0 ngày <i className="now" /> 1–14 <i className="short" />
+                15–29 <i className="medium" /> ≥30 <i className="long" />
+              </>
+            ) : (
+              <>
+                {key === 'count' ? 'Ít lần' : 'Ít kỳ'}{' '}
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <i key={i} className={'c' + i} />
+                ))}{' '}
+                {key === 'count' ? 'Nhiều lần' : 'Nhiều kỳ'}
+              </>
+            )}
+          </div>
+          <div className="focus" aria-live="polite">
+            <strong>{label(focus.number)}</strong>
+            <div>
+              <b>
+                {fmt(focus.count)} lần trong {fmt(active.size)} kỳ
+              </b>
+              <div>
+                {focus.date
+                  ? 'Gần nhất ' +
+                    date(focus.date) +
+                    ' · Vắng ' +
+                    fmt(focus.days) +
+                    ' ngày (' +
+                    fmt(focus.skipped) +
+                    ' kỳ)'
+                  : 'Chưa xuất hiện trong kho'}
+              </div>
+            </div>
+          </div>
+        </section>
+        <section className="panel ranking">
+          <h2>
+            {metric ? <Clock3 /> : <ChartColumnIncreasing />}Top {top.length}{' '}
+            {metric ? 'vắng lâu' : 'xuất hiện nhiều'}
+          </h2>
+          <p className="subtitle">
+            {metric ? 'Theo ' + unit + ' đã vắng' : fmt(active.size) + ' kỳ đã chọn'}
+          </p>
+          {top.map((r, i) => (
+            <button className="bar" key={r.number} onClick={() => pick(r)} title={'Gần nhất ' + date(r.date)}>
+              <small>{i + 1}</small>
+              <b>{label(r.number)}</b>
+              <span>
+                <i style={{width: (100 * r[key]) / (best || 1) + '%'}} />
+              </span>
+              <strong>{value(r)}</strong>
+            </button>
+          ))}
+        </section>
+      </div>
+      <p className="note">
+        <Info size={16} />
+        Ngày và kỳ vắng tính trên toàn bộ dữ liệu đã ghi nhận.
+        {game === 'bingo18' && mode === 1 && ' Mỗi mặt được đếm cả khi xuất hiện nhiều lần trong một kỳ.'}
+        {max && ' Mỗi bộ ba được đếm theo số lần xuất hiện trong nhóm giải đã chọn.'} Tần suất quá khứ không
+        dự đoán kết quả kỳ sau.
+      </p>
+      {data.test && <Research test={data.test} />}
+    </>
+  );
+}
+
+function Research({test}) {
+  const decimal = (n) => n.toFixed(3).replace('.', ',');
+  const average = (hits) => decimal(hits.reduce((s, n, i) => s + n * i, 0) / test.trials);
+  return (
+    <details className="panel">
+      <summary>Kiểm chứng chiến lược chọn số theo tần suất</summary>
+      <p>
+        Chọn 6 số từ {test.lookback} kỳ trước mỗi lần quay và so với 6 số chính. Trung bình trong{' '}
+        {fmt(test.trials)} kỳ kiểm tra từ {date(test.start)}, nhóm xuất hiện nhiều trùng{' '}
+        {average(test.hits.hot)} số, nhóm ít xuất hiện trùng {average(test.hits.cold)} số.
+      </p>
+      <p>
+        Kỳ vọng ngẫu nhiên là {decimal(test.random)}. Dải tham chiếu 95% cho trung bình là{' '}
+        {decimal(test.random - test.margin95)} – {decimal(test.random + test.margin95)}.
+      </p>
+      <a href="data/report.json">Xem báo cáo JSON</a>
+    </details>
+  );
+}
+
+function DrawHistory({game, data}) {
+  const p = data.source.prizes;
+  return (
+    <>
+      {p && (
+        <section className="panel">
+          <h2>
+            <Trophy />
+            Giải thưởng kỳ #{data.recent[0].id}
+          </h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Giải</th>
+                <th>Giá trị</th>
+                <th>Lượt trúng</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(game === 'power655' ? ['Jackpot 1', 'Jackpot 2'] : ['Jackpot'])
+                .concat(tiers.slice(1))
+                .map((label, i) => (
+                  <tr key={label}>
+                    <td>{label}</td>
+                    <td>{fmt(p.amounts[i])} ₫</td>
+                    <td>{fmt(p.counts[i])}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+          <p>Tổng thưởng ước tính trước thuế {fmt(p.gross_vnd)} ₫</p>
+        </section>
+      )}
+      <section className="panel">
+        <h2>
+          <History />
+          {data.recent.length} kỳ gần nhất
+        </h2>
+        {data.recent.map((d) => (
+          <div className="draw" key={d.id}>
+            <div>
+              <b>#{d.id}</b> · {date(d.date)}
+            </div>
+            <Results game={game} values={d.values} full />
+          </div>
+        ))}
+      </section>
+    </>
+  );
+}
+
+function Sources({game, data}) {
+  const source = data.source;
+  const all = data.windows.at(-1);
+  return (
+    <section className="panel sources">
+      <h2>
+        <Database />
+        Dữ liệu {games[game][0]}
+      </h2>
+      <p>
+        {fmt(all.size)} kỳ đã ghi nhận từ {date(all.start)} đến {date(data.recent[0].date)}.
+      </p>
+      <p>
+        {source.matched
+          ? 'Kỳ cuối khớp cả hai nguồn.'
+          : source.pair
+            ? 'Kỳ cuối đã đối chiếu cặp giải đặc biệt.'
+            : source.official
+              ? 'Kỳ cuối lấy từ Vietlott, đang chờ đối chiếu.'
+              : 'Kỳ cuối dùng dữ liệu dự phòng.'}{' '}
+        {fmt(source.pending)} kỳ chưa được xác nhận đầy đủ từ Vietlott.
+      </p>
+      <p>
+        Nguồn chính là{' '}
+        <a href={'https://vietlott.vn/vi/san-pham/' + games[game][2] + '/ket-qua.html'}>Vietlott</a>. Kho{' '}
+        <a href="https://github.com/vietvudanh/vietlott-data">vietlott-data</a> cung cấp dữ liệu lịch sử, đối
+        chiếu và dự phòng.
+      </p>
+      <a className="download" href={'data/' + game + '.csv'} download>
+        <Download size={17} />
+        Tải CSV · {fmt(all.size)} kỳ
+      </a>
+    </section>
+  );
+}
+
+function route() {
+  const [view, game] = location.hash.slice(1).split('/');
+  return [Object.hasOwn(views, view) ? view : 'analysis', Object.hasOwn(games, game) ? game : 'power655'];
+}
+
+function App() {
+  const [[view, game], navigate] = useState(route);
+  const [failure, setFailure] = useState(null);
+  const [, refresh] = useState(0);
+  const data = cache.get(game);
+  useEffect(() => {
+    const handle = () => navigate(route());
+    window.addEventListener('hashchange', handle);
+    return () => window.removeEventListener('hashchange', handle);
+  }, []);
+  useEffect(() => {
+    document.title = games[game][0] + ' · ' + views[view][0] + ' | Vietlott Lab';
+  }, [game, view]);
+  useEffect(() => {
+    if (cache.has(game)) return;
+    setFailure(null);
+    const controller = new AbortController();
+    fetch('data/' + game + '.json', {signal: controller.signal})
+      .then(async (res) => {
+        if (!res.ok) throw new Error(res.statusText);
+        const summary = await res.json();
+        if (!summary.recent?.length || !summary.series?.length) throw new Error('Incomplete data');
+        cache.set(game, summary);
+        refresh((n) => n + 1);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailure(game);
+      });
+    return () => controller.abort();
+  }, [game]);
+  return (
+    <>
+      <header>
+        <div className="wrap">
+          <a className="brand" href="#analysis/power655">
+            <span className="mark" aria-hidden="true">
+              {Array.from({length: 9}, (_, i) => (
+                <i key={i} />
+              ))}
+            </span>
+            Vietlott <em>Lab</em>
+          </a>
+          <nav>
+            {Object.entries(views).map(([id, [text, Icon]]) => (
+              <a href={'#' + id + '/' + game} aria-current={id === view ? 'page' : undefined} key={id}>
+                <Icon size={17} />
+                {text}
+              </a>
+            ))}
+          </nav>
+          <a className="github" href={repo}>
+            GitHub <ArrowUpRight size={16} />
+          </a>
+        </div>
+      </header>
+      <main className="wrap">
+        <div className="games">
+          {Object.entries(games).map(([id, [label, color]]) => (
+            <a href={'#' + view + '/' + id} aria-current={game === id ? 'true' : undefined} key={id}>
+              <i style={{background: color}} />
+              {label}
+            </a>
+          ))}
+        </div>
+        {data ? (
+          <div key={game} data-game={game}>
+            <Overview game={game} data={data} />
+            {view === 'analysis' ? (
+              <Analysis game={game} data={data} />
+            ) : view === 'history' ? (
+              <DrawHistory game={game} data={data} />
+            ) : (
+              <Sources game={game} data={data} />
+            )}
+          </div>
+        ) : failure === game ? (
+          <p role="alert">
+            Không tải được dữ liệu. <button onClick={() => location.reload()}>Thử lại</button>
+          </p>
+        ) : (
+          <p role="status">Đang tải dữ liệu…</p>
+        )}
+        <footer>
+          <span>Dự án nghiên cứu độc lập · Không đại diện cho Vietlott</span>
+          <a href="beui-license.txt">beUI</a>
+          <a href={'data/' + game + '.csv'} download>
+            <Download size={15} /> Tải CSV
+          </a>
+        </footer>
+      </main>
+    </>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<App />);
