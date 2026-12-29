@@ -1022,3 +1022,20 @@ footer span {
 .eplus article b {
   word-spacing: 0.25em;
 }
+
+.eplus .balls {
+  flex-wrap: wrap;
+}
+.eplus .balls.keno {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  max-width: 720px;
+}
+.eplus .balls.keno b {
+  width: 100%;
+  font-size: clamp(14px, 3vw, 24px);
+}
+@media (max-width: 540px) {
+  .eplus .balls.keno {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
