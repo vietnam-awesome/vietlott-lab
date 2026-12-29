@@ -26,6 +26,15 @@ frame.onload = async () => {
       assert(find('#balls').children.length === balls, 'Wrong bonus');
       assert(find('#csv').href.endsWith(game + '.csv'), 'Wrong CSV link');
       assert(find('#scores').children.length === 3, 'Missing backtest');
+      assert(find('#verification').textContent, 'Missing verification status');
+      const panel = find('#prize-panel');
+      panel.open = !panel.hidden;
+      if (panel.open) {
+        assert(find('#prize-rows').children.length === balls - 2, 'Wrong prize tiers');
+        assert(find('#gross').textContent.includes('đ'), 'Missing estimate');
+      } else {
+        assert(!find('#prize-rows').children.length, 'Stale prize information');
+      }
       const periods = page.querySelectorAll('#period button');
       assert(periods.length === 5, 'Wrong window count');
       for (const button of periods) {

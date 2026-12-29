@@ -66,3 +66,13 @@ details, footer { margin-top: 18px }
   h2 { font-size: 18px }
   main { padding-top: 18px }
 }
+.origin { padding: 12px 6px 0; color: #455982; font-size: 14px }
+.origin details { background: white; border-radius: 12px; margin-top: 10px; padding: 12px }
+.origin table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin: 12px 0 }
+.origin th, .origin td { text-align: right; border-bottom: 1px solid #dee5f1; padding: 6px 0 }
+.origin th:first-child, .origin td:first-child { text-align: left }
+#gross { font-weight: 700; color: #152344 }
+@media (max-width: 420px) {
+  .origin { padding-inline: 0 }
+  .origin table { font-size: 12px }
+}

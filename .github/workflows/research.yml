@@ -46,7 +46,7 @@ jobs:
       - run: python3 -m unittest discover -s tests -v
       - name: Save validated additions only
         run: |
-          git add data/power655.csv data/mega645.csv data/report.json
+          git add data/power655.csv data/mega645.csv data/report.json data/sources.json
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

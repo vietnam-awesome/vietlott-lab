@@ -66,9 +66,35 @@ function study(test) {
       'Có kết quả ngoài dải tham chiếu. Cần kiểm tra thêm trên dữ liệu mới.');
 }
 
+function provenance(key, source) {
+  const slug = key === 'power655' ? 'power-6-55' : 'mega-6-45';
+  el('official').href = 'https://vietlott.vn/vi/san-pham/' + slug + '/ket-qua.html';
+  el('verification').textContent = source.matched ? 'Kỳ mới nhất khớp cả hai nguồn' :
+    source.official ? 'Kết quả chính thức, chờ đối chiếu' :
+      'Dữ liệu dự phòng · ' + num(source.pending) + ' kỳ chờ Vietlott xác nhận';
+  if (source.official && source.pending) {
+    el('verification').textContent += ' · ' + num(source.pending) + ' kỳ cũ chờ xác nhận';
+  }
+  const prizes = source.prizes;
+  el('prize-panel').hidden = !prizes;
+  el('prize-rows').replaceChildren();
+  el('gross').textContent = '';
+  if (!prizes) return;
+  const jackpots = key === 'power655' ? ['Jackpot 1', 'Jackpot 2'] : ['Jackpot'];
+  const names = [...jackpots, 'Nhất', 'Nhì', 'Ba'];
+  names.forEach((name, i) => {
+    const row = el('prize-rows').insertRow();
+    row.insertCell().textContent = name;
+    row.insertCell().textContent = num(prizes.amounts[i]);
+    row.insertCell().textContent = num(prizes.counts[i]);
+  });
+  el('gross').textContent = 'Tổng thưởng ước tính ' + num(prizes.gross_vnd) + ' đ';
+}
+
 function show(report, key, index) {
   const game = report[key];
   switchTo('game', key);
+  provenance(key, game.source);
   el('last').textContent = '#' + game.latest + ' · ' + formatDate(game.end);
   el('csv').href = 'data/' + key + '.csv';
   const balls = game.bonus == null ? game.main : [...game.main, game.bonus];

@@ -1,104 +1,16 @@
 """Rebuild both studies offline, or refresh their validated draw histories."""
 import argparse
-import csv
 import json
+import logging
 import math
-import re
+import time
 from collections import Counter
-from dataclasses import dataclass
-from datetime import date, datetime
 from pathlib import Path
-from urllib.request import urlopen
-from zoneinfo import ZoneInfo
+
+import crawler
+from draws import GAMES, from_source, read_csv, validate, write_csv
 
 DATA = Path(__file__).parent / "data"
-SOURCE = "https://raw.githubusercontent.com/vietvudanh/vietlott-data/main/data/"
-COLUMNS = ["id", "date", "n1", "n2", "n3", "n4", "n5", "n6", "bonus"]
-
-
-@dataclass(frozen=True)
-class Game:
-    pool: int
-    first: int
-    weekdays: tuple[int, ...]
-    source: str
-    bonus: bool
-
-
-GAMES = {
-    "power655": Game(55, 1, (1, 3, 5), "power655.jsonl", True),
-    "mega645": Game(45, 198, (2, 4, 6), "power645.jsonl", False),
-}
-
-
-@dataclass(frozen=True)
-class Draw:
-    number: int
-    day: date
-    main: tuple[int, ...]
-    bonus: int | None = None
-
-
-# See README for the source. Only the exact archived Mega row is repairable.
-WRONG = ("00944", "2022-09-23", [1, 12, 21, 28, 30, 44])
-CORRECT = ("00944", "2023-10-14", [8, 23, 30, 34, 38, 47, 10])
-
-
-def parse(game, code, day, balls):
-    if not isinstance(code, str) or not re.fullmatch(r"[0-9]{5}", code):
-        raise ValueError(f"Invalid draw ID {code!r}")
-    if not isinstance(balls, list) or any(type(n) is not int for n in balls):
-        raise ValueError(f"Invalid numbers in #{code}")
-    if game.bonus and (code, day, balls) == WRONG:
-        code, day, balls = CORRECT
-    if len(balls) != 6 + game.bonus or len(set(balls)) != len(balls):
-        raise ValueError(f"Missing or repeated ball in #{code}")
-    if min(balls) < 1 or max(balls) > game.pool:
-        raise ValueError(f"Out-of-range ball in #{code}")
-    return Draw(int(code), date.fromisoformat(day), tuple(sorted(balls[:6])),
-                balls[6] if game.bonus else None)
-
-
-def validate(game, rows):
-    draws = sorted(rows, key=lambda d: d.number)
-    if not draws:
-        raise ValueError("Empty history")
-    today = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
-    previous = date.min
-    for expected, draw in enumerate(draws, game.first):
-        if draw.number != expected:
-            raise ValueError(f"Expected #{expected}, got #{draw.number}")
-        if not previous < draw.day <= today or draw.day.weekday() not in game.weekdays:
-            raise ValueError(f"Unexpected date for #{expected}: {draw.day}")
-        previous = draw.day
-    return draws
-
-
-def from_source(game, lines):
-    records = (json.loads(line) for line in lines)
-    return validate(game, (parse(game, r["id"], r["date"], r["result"]) for r in records))
-
-
-def read_csv(game, path):
-    with path.open(encoding="utf-8", newline="") as stream:
-        reader = csv.reader(stream)
-        if next(reader, []) != COLUMNS:
-            raise ValueError(f"Unexpected CSV header in {path}")
-        draws = []
-        for row in reader:
-            if len(row) != len(COLUMNS) or bool(row[-1]) != game.bonus:
-                raise ValueError(f"Invalid bonus column in {path}, line {reader.line_num}")
-            balls = [int(n) for n in (row[2:] if game.bonus else row[2:-1])]
-            draws.append(parse(game, row[0], row[1], balls))
-        return validate(game, draws)
-
-
-def write_csv(path, draws):
-    with path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow(COLUMNS)
-        for d in draws:
-            writer.writerow([f"{d.number:05d}", d.day, *d.main, d.bonus])
 
 
 def window_stats(draws, pool):
@@ -146,32 +58,63 @@ def check_history(old, new):
         raise ValueError("History changed or shrank. Audit the upstream data before replacing it.")
 
 
-def build(refresh=False, source_dir=None, root=DATA):
+def source_info(game, draws, state):
+    latest = draws[-1].number
+    official = state["official_through"]
+    reference = state["reference_through"]
+    if not (0 <= official <= latest and 0 <= reference <= latest):
+        raise ValueError("Verification markers exceed the draw history")
+    extra = set(state.get("official_extra", []))
+    if any(n <= official or n > latest for n in extra):
+        raise ValueError("Invalid additional official draw IDs")
+    confirmed = latest <= official or latest in extra
+    if not confirmed and latest > reference:
+        raise ValueError("Missing source for newest draw")
+    return {"official": confirmed,
+            "matched": confirmed and game.reference_first <= latest <= reference,
+            "pending": latest - official - len(extra),
+            "prizes": state["prizes"].get(f"{latest:05d}")}
+
+
+def build(refresh=False, source_dir=None, root=DATA, audit=False, get=crawler.fetch,
+          pause=time.sleep):
+    state_path = root / "sources.json"
+    states = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
     histories, report = {}, {}
     for name, game in GAMES.items():
         path = root / f"{name}.csv"
+        old = read_csv(game, path) if path.exists() else []
+        state = states.get(name, {"official_through": 0, "reference_through": 0, "prizes": {}})
         if source_dir:
             with (source_dir / game.source).open(encoding="utf-8") as stream:
-                draws = from_source(game, stream)
-        elif refresh:
-            with urlopen(SOURCE + game.source, timeout=30) as stream:
-                draws = from_source(game, stream)
+                reference = from_source(game, stream)
+            combined = {d.number: d for d in old}
+            crawler.merge_rows(combined, reference, name + " local reference")
+            draws = validate(game, combined.values())
+            state["reference_through"] = max(state["reference_through"], reference[-1].number)
+        elif refresh or audit:
+            draws, state = crawler.sync(name, game, old, state, get, audit, pause)
         else:
-            draws = read_csv(game, path)
-        if (refresh or source_dir) and path.exists():
-            check_history(read_csv(game, path), draws)
+            draws = old
+        check_history(old, draws)
         histories[path] = draws
+        states[name] = state
         report[name] = summarize(game, draws)
-    # Do not overwrite either dataset if parsing, validation or analysis fails.
-    for path, draws in histories.items():
-        if refresh or source_dir:
+        report[name]["source"] = source_info(game, draws, state)
+
+    # Both games must pass validation and comparison before writing any file.
+    if refresh or audit or source_dir:
+        for path, draws in histories.items():
             write_csv(path, draws)
+        state_path.write_text(json.dumps(states, indent=2) + "\n", encoding="utf-8")
     (root / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--refresh", action="store_true", help="Fetch the upstream JSONL files")
-    mode.add_argument("--source-dir", type=Path, help="Import JSONL files from disk")
+    mode.add_argument("--refresh", action="store_true", help="Sync from Vietlott and compare JSONL")
+    mode.add_argument("--audit", action="store_true", help="Recheck every official archive page")
+    mode.add_argument("--source-dir", type=Path, help="Import reference JSONL files from disk")
     build(**vars(parser.parse_args()))
