@@ -95,6 +95,10 @@ try {
     for (const view of ['analysis', 'history', 'data']) {
       await page.locator('nav a[href="' + routeFor(game, view).path + '"]').click();
       await page.waitForSelector({analysis: '.matrix-grid', history: '.draw', data: '.download'}[view]);
+      if (view === 'history') {
+        await page.locator('.eplus summary').click();
+        assert.equal(await page.locator('.eplus article').count(), 30);
+      }
       for (const width of [320, 390, 768, 1366]) {
         await page.setViewportSize({width, height: 900});
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
