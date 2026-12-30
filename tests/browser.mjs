@@ -176,7 +176,7 @@ try {
       if (view !== 'data') {
         const count = {power655:7, mega645:6, lotto535:6, keno:10, bingo18:3, max3d:2, max3dpro:2};
         assert.equal(await page.locator('.eplus .balls b').count(), count[game]);
-        assert.match(await page.locator('.eplus h2').innerText(), /Kỳ #\d+/);
+        assert.match(await page.locator('.eplus h2').innerText(), /Kỳ tiếp theo #\d+/);
       }
       for (const width of [320, 390, 768, 1366]) {
         await page.setViewportSize({width, height: 900});

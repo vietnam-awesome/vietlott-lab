@@ -1,7 +1,7 @@
 import {bingo, guides} from '../src/game-rules.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {forecastFor, predict, compare, prepare, scored} from '../src/eplus.mjs';
+import {bingoOverlap, forecastFor, predict, compare, prepare, scored} from '../src/eplus.mjs';
 import {games} from '../src/catalog.js';
 
 function sample(game) {
@@ -143,4 +143,30 @@ test('Pro distinguishes reversed pairs, preserving zeros', () => {
   const history = sample('max3dpro').map(d=>({...d,values:['900','007']}));
   assert.deepEqual(predict('max3dpro',101,history),['900','007']);
   assert.deepEqual(Object.keys(guides).sort(),Object.keys(games).sort());
+});
+
+test('Bingo18 distinguishes a shared total with the input from a score for the target', () => {
+  const recent = '125 134 356 134 345 155 223 236 244 556 346 125 666 156 233 146 224 223 155 235 256 345 266 134 366 133 144 155 224 144'
+    .split(' ').map((code, i) => ({
+      id: String(203392 - i).padStart(7, '0'), values: code.split('').map(Number),
+      date: '2026-12-30', time: '08:11',
+    }));
+  const forecast = forecastFor('bingo18', recent);
+  assert.equal(forecast.through, '0203392');
+  assert.equal(forecast.id, '0203393');
+  assert.deepEqual(forecast.picks, [1,3,4]);
+  assert.match(bingoOverlap(forecast.picks, recent[0]), /Khác bộ ba.*#0203392.*tổng 8/);
+  assert.match(bingoOverlap(forecast.picks, recent[1]), /Cùng bộ ba.*#0203391/);
+  assert.equal(bingoOverlap(forecast.picks, recent[2]), null);
+  const record = {...forecast, commit:'a'.repeat(40), published:1, earliest:2};
+  const ledger = {[record.id]:record};
+  assert.deepEqual(scored('bingo18', recent, ledger), []);
+  const target = {...recent[0], id:record.id, time:'08:17', values:[2,3,3]};
+  const [row] = scored('bingo18', [target,...recent], ledger);
+  assert.equal(row.id, record.id);
+  assert.equal(row.hits, 1);
+  assert.ok(row.sameTotal && row.sameGroup);
+  assert.deepEqual(scored('bingo18', [target], {[target.id]:{...record, through:target.id}}), []);
+  assert.deepEqual(scored('bingo18', [target], {[target.id]:{...record, id:'0203392'}}), []);
+  assert.equal(forecastFor('bingo18', [target,...recent], ledger).id, '0203394');
 });

@@ -224,9 +224,13 @@ export async function checkMirror(browser, url) {
     await page.route('**/data/bingo18.json', async route => {
       const data = await (await route.fetch()).json();
       const recent = Array.from({length:30}, (_,i) => ({
-        id:String(203321-i).padStart(7,'0'), date:'2025-01-02', values:[1,4,6],
+        id:String(203321-i).padStart(7,'0'), date:'2025-01-02', values:[1,4,5],
       }));
-      await route.fulfill({json:{...data,recent,forecasts:{}}});
+      const forecasts = {'0203323':{
+        id:'0203323', through:'0203322', picks:[1,4,5], commit:'a'.repeat(40),
+        published:Date.parse('2025-01-02T20:56:00+07:00'), earliest:Date.parse('2025-01-02T21:00:00+07:00'),
+      }};
+      await route.fulfill({json:{...data,recent,forecasts}});
     });
     await page.route('https://media.vietlott.vn/**', route => route.abort());
     await page.route('https://raw.githubusercontent.com/**', route => route.fulfill({
@@ -238,10 +242,16 @@ export async function checkMirror(browser, url) {
     await page.goto(url + '/bingo-18/phan-tich/');
     await page.locator('.eplus h2').filter({hasText:'#0203323'}).waitFor();
     assert.match(await page.locator('h1').innerText(), /#0203322/);
+    assert.match(await page.locator('.forecast-overlap').innerText(), /Khác bộ ba.*#0203322.*tổng 10/);
+    assert.equal(await page.locator('.eplus article').count(), 0);
     id++;
     await page.getByRole('button',{name:'Làm mới'}).click();
     await page.locator('.eplus h2').filter({hasText:'#0203324'}).waitFor();
     assert.match(await page.locator('.eplus').innerText(), /30 kỳ đến #0203323/);
+    await page.locator('.eplus .scores summary').click();
+    const score = await page.locator('.eplus article').innerText();
+    assert.match(score, /#0203323.*Trùng 1\/3 mặt.*Khác bộ ba.*Đúng tổng.*Đúng nhóm/);
+    assert.match(await page.locator('.eplus .scores').innerText(), /Đúng cả bộ ba 0\/1 kỳ/);
     id--;
     await page.getByRole('button',{name:'Làm mới'}).click();
     await page.locator('.warning').waitFor();

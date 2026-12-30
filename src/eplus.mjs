@@ -63,6 +63,20 @@ export function compare(game, picks, values) {
   return {hits, count, bonus: extra ? Number(picks[count]) === Number(values[count]) : null};
 }
 
+// The last observed triple explains the display only. It cannot score a future draw.
+export function bingoOverlap(picks, latest) {
+  const {hits, sameTotal} = compare('bingo18', picks, latest.values);
+  if (hits === 3) return 'Cùng bộ ba với kết quả #' + latest.id + '.';
+  if (sameTotal) return 'Khác bộ ba với kỳ #' + latest.id + ', cùng tổng ' + bingo(picks).total + '.';
+  return null;
+}
+
+function matchesTarget(record, id) {
+  // Older ledgers may omit the redundant id. The ledger key still identifies the draw.
+  return record && (record.id == null || record.id === id) &&
+    /^\d+$/.test(record.through) && Number(record.through) < Number(id);
+}
+
 // Display can use a provisional calculation. Scoring only reads the published ledger.
 export function forecastFor(game, recent, ledger = {}, next) {
   const through = recent[0].id;
@@ -70,7 +84,8 @@ export function forecastFor(game, recent, ledger = {}, next) {
   const schedule = next?.id === id ? next : null;
   const record = ledger[id];
   const fast = game === 'keno' || game === 'bingo18';
-  if ((!fast || record?.through === through) && certified(record, schedule?.at ?? Infinity))
+  if (matchesTarget(record, id) && (!fast || record.through === through) &&
+      certified(record, schedule?.at ?? Infinity))
     return {id, schedule, record, picks: record.picks, through: record.through};
   if (recent.length < 30) return null;
   return {id, schedule, through, picks: predict(game, id, recent)};
@@ -100,7 +115,7 @@ export function scored(game, recent, ledger) {
     const record = ledger[draw.id];
     // With date-only history, require publication before the start of that day.
     const cutoff = Date.parse(draw.date + 'T' + (draw.time || '00:00') + ':00+07:00');
-    if (!certified(record, cutoff)) return [];
-    return [{...draw, ...record, ...compare(game, record.picks, draw.values)}];
+    if (!matchesTarget(record, draw.id) || !certified(record, cutoff)) return [];
+    return [{...record, ...draw, ...compare(game, record.picks, draw.values)}];
   });
 }
