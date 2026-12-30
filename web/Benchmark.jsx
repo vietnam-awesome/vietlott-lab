@@ -3,10 +3,11 @@ import React from 'react';
 import './benchmark.css';
 
 const labels = {
-  v4: 'v4 · Top 1',
-  second: 'v4 · Top 2',
-  third: 'v4 · Top 3',
-  v3: 'v3 · 10 / 30',
+  v5: 'Top 1',
+  second: 'Top 2',
+  third: 'Top 3',
+  v4: 'Giảm dần',
+  v3: 'Ưu tiên 10 kỳ',
   flat: 'Tần suất 30 kỳ',
   random: 'Ngẫu nhiên',
 };
@@ -28,7 +29,7 @@ export function Explanation({game, choice}) {
       <span>
         {choice.last
           ? label + ' xuất hiện ' + choice.occurrences + ' lần trong 30 kỳ, gần nhất ở #' + choice.last + '.'
-          : label + ' chưa xuất hiện trong 30 kỳ. Khi bằng điểm, ưu tiên số nhỏ hơn.'}
+          : label + ' chưa xuất hiện trong 30 kỳ.'}
       </span>
     </div>
   );
@@ -36,7 +37,7 @@ export function Explanation({game, choice}) {
 
 export function benchmarkItem({game, report, unit, rank}) {
   const {n, from, to, skipped, rows} = report;
-  const active = ['v4', 'second', 'third'][rank];
+  const active = ['v5', 'second', 'third'][rank];
   const difference = (rate(rows[active]) - rate(rows.random)) * 100;
   const delta = difference.toLocaleString('vi-VN', {signDisplay: 'exceptZero', maximumFractionDigits: 2});
   const bingo = game === 'bingo18';
@@ -56,7 +57,7 @@ export function benchmarkItem({game, report, unit, rank}) {
       <>
         <div className="benchmark-intro">
           Từ #{from} đến #{to} · Mỗi dự đoán dùng 30 kỳ liền trước.
-          {skipped > 0 && ' Bỏ qua ' + skipped + ' kỳ thiếu dữ liệu đầu vào.'} Điểm công bố thực tế được tính
+          {skipped > 0 && ' Bỏ qua ' + skipped + ' kỳ thiếu dữ liệu đầu vào.'} Mô phỏng dùng công thức hiện tại cho Top 1–3. Điểm công bố thực tế được tính
           riêng ở mục Đối chiếu.
         </div>
         <div className="benchmark-delta">
@@ -101,7 +102,7 @@ export function benchmarkItem({game, report, unit, rank}) {
           mỗi kỳ.
         </small>
         <small>
-          v3 ưu tiên 10 kỳ gần nhất với trọng số 60% và 30 kỳ với 40%. Tần suất 30 kỳ cho mọi kỳ trọng số bằng
+          Giảm dần dùng trọng số giảm một nửa sau mỗi 5 kỳ. Ưu tiên 10 kỳ kết hợp 10 kỳ gần nhất với trọng số 60% và 30 kỳ với 40%. Tần suất 30 kỳ cho mọi kỳ trọng số bằng
           nhau. Chênh lệch trong quá khứ có thể do ngẫu nhiên.
         </small>
       </>

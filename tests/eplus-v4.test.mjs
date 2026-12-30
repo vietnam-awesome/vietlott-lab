@@ -21,7 +21,7 @@ function draws(values, n = 30) {
 }
 
 for (const [game, values] of Object.entries(cases)) {
-  test('v4 · ' + game + ' has three distinct, ranked, reproducible sets with independent scores', () => {
+  test('v5 · ' + game + ' has three distinct, ranked, reproducible sets with independent scores', () => {
     const history = draws(values).reverse();
     const top = candidates(game, '00031', history);
     assert.equal(top.length, 3);
@@ -43,13 +43,14 @@ for (const [game, values] of Object.entries(cases)) {
     const stats = benchmark(game, actual);
     assert.equal(stats.n, 1);
     assert.equal(stats.rows.v4.full, 1);
+    assert.equal(stats.rows.v5.full, 1);
     assert.ok(Object.values(stats.rows).every((r) => r.count === stats.rows.v4.count));
     const altered = structuredClone(actual);
     altered[30].values = top[1].picks;
     if (game === 'keno')
       altered[30].values = [...top[1].picks, ...Array.from({length: 10}, (_, i) => i + 41)];
     const changed = benchmark(game, altered);
-    assert.equal(changed.rows.v4.full, 0);
+    assert.equal(changed.rows.v5.full, 0);
     assert.equal(changed.rows.second.full, 1);
     assert.deepEqual(candidates(game, '00031', history), top);
   });
@@ -61,7 +62,7 @@ test('the Bingo18 134 streak changes with exponential decay while v3 remains rep
       .split(' ')
       .map((s, i) => ({id: String(203397 - i).padStart(7, '0'), values: s.split('').map(Number)}));
   assert.deepEqual(predict('bingo18', '0203398', history, 'v3'), [1, 3, 4]);
-  const top = candidates('bingo18', '0203398', history);
+  const top = candidates('bingo18', '0203398', history, 'v4');
   assert.deepEqual(
     top.map((row) => row.picks),
     [
@@ -76,7 +77,7 @@ test('the Bingo18 134 streak changes with exponential decay while v3 remains rep
   const other = draws([1, 2, 3]).reverse();
   other[0].values = [3, 3, 3];
   other[5].values = [3, 3, 3];
-  assert.equal(candidates('bingo18', 31, other).find((x) => x.leader === '333').score, 1.5);
+  assert.equal(candidates('bingo18', 31, other, 'v4').find((x) => x.leader === '333').score, 1.5);
 });
 
 test('backtest skips gaps, caps targets, and keeps the same 30 preceding observations for each model', () => {
@@ -111,7 +112,7 @@ test('published top 3 stay frozen, primary remains the only headline pick and le
   const next = {id: '00031', at: 100000};
   const [record] = prepare(game, next, {}, 100, history);
   const book = JSON.parse(JSON.stringify({[record.id]: {...record, published: 101, commit: 'e'.repeat(40)}}));
-  assert.equal(record.model, 'decay-5-v4');
+  assert.equal(record.model, 'balanced-30-v5');
   assert.equal(record.top.length, 3);
   assert.deepEqual(record.alternatives.v3, predict(game, next.id, history, 'v3'));
   assert.deepEqual(record.alternatives.flat, predict(game, next.id, history, 'flat'));

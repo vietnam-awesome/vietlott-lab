@@ -1,7 +1,8 @@
 import {bingo} from './game-rules.js';
 
-export const model = 'decay-5-v4';
+export const model = 'balanced-30-v5';
 const weights = {
+  v5: [0.25, ...Array(29).fill(1)],
   v4: Array.from({length: 30}, (_, age) => 2 ** (-age / 5)),
   v3: Array.from({length: 30}, (_, age) => (age < 10 ? 11 : 2)),
   flat: Array(30).fill(1),
@@ -12,7 +13,7 @@ for (let a = 1; a <= 6; a++)
 const pad3 = (n) => String(n).padStart(3, '0');
 const byNumber = (a, b) => a - b;
 
-function ranking(draws, weight, domain, select) {
+function ranking(draws, weight, domain, select, seed) {
   const counts = new Map();
   draws.forEach((draw, age) => {
     for (const value of select(draw.values)) {
@@ -24,6 +25,28 @@ function ranking(draws, weight, domain, select) {
     }
   });
   // Only unseen values needed as tie-breakers are materialized (especially Max 3D).
+  if (weight === weights.v5) {
+    // Sparse triples share evidence via hundreds, tens and units. Never
+    // translate digit frequencies into fictitious whole-triple occurrences.
+    if (domain === pools[1000]) {
+      const digits = Array.from({length: 3}, () => Array(10).fill(0));
+      for (const {n, score} of counts.values())
+        for (const [i, digit] of [...pad3(n)].entries()) digits[i][digit] += score;
+      for (const n of domain) {
+        const item = counts.get(n) ?? {n, score: 0, age: null, count: 0};
+        const [a, b, c] = pad3(n);
+        item.score += (digits[0][a] + digits[1][b] + digits[2][c]) / 3;
+        counts.set(n, item);
+      }
+    }
+    // Rotate exact ties deterministically by target, independently of recency.
+    const tie = (n) => Math.imul(n ^ seed, 0x9e3779b1) >>> 0;
+    for (const n of domain) {
+      if (counts.size >= 12) break;
+      if (!counts.has(n)) counts.set(n, {n, score: 0, age: null, count: 0});
+    }
+    return [...counts.values()].sort((a, b) => b.score - a.score || tie(a.n) - tie(b.n));
+  }
   const entries = [...counts.values()].sort((a, b) => b.score - a.score || a.age - b.age || a.n - b.n);
   if (entries.length < 12) {
     for (const n of domain) {
@@ -49,17 +72,17 @@ function alternatives(ranked, count) {
   return [first, swap(-1, count), swap(-1, count + 1), swap(-2, count)];
 }
 
-export function candidates(game, id, history, method = 'v4') {
+export function candidates(game, id, history, method = 'v5') {
   const draws = history.slice(0, 30);
   if (draws.length !== 30 || draws.some((d, i) => !(Number(d.id) < Number(i ? draws[i - 1].id : id))))
     throw Error('Expected 30 earlier draws in descending order');
-  const rank = (size, select) => ranking(draws, weights[method], pools[size], select);
+  const rank = (size, select) => ranking(draws, weights[method], pools[size], select, Number(id));
   const max = game.startsWith('max');
   const count = max ? 2 : game === 'keno' ? 10 : game === 'lotto535' ? 5 : 6;
   const size = max ? 1000 : {power655: 55, mega645: 45, lotto535: 35, keno: 80}[game];
   let groups;
   if (game === 'bingo18') {
-    const ranked = ranking(draws, weights[method], triples, (v) => [Number([...v].sort().join(''))]);
+    const ranked = ranking(draws, weights[method], triples, (v) => [Number([...v].sort().join(''))], Number(id));
     groups = ranked.slice(0, 3).map((item) => [item]);
   } else if (game === 'max3dpro') {
     const [left, right] = [0, 1].map((i) => rank(1000, (v) => [v[i]]).slice(0, 3));
@@ -90,14 +113,14 @@ export function candidates(game, id, history, method = 'v4') {
         leader: max ? pad3(best.n) : String(best.n),
         position: game === 'max3dpro' ? group.indexOf(best) + 1 : null,
         occurrences: best.count,
-        last: draws[best.age]?.id ?? null,
+        last: best.age == null ? null : draws[best.age].id,
       };
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, 3);
 }
 
-export function predict(game, id, history, method = 'v4') {
+export function predict(game, id, history, method = 'v5') {
   return candidates(game, id, history, method)[0].picks;
 }
 

@@ -8,6 +8,9 @@
 - Phân biệt dữ liệu trực tiếp trên trình duyệt với kho dùng cho thống kê. Chỉ hiển thị kết quả hoàn tất. Giữ bộ lọc khi cập nhật. Khi kỳ đã đến hạn, chỉ kết thúc chờ sau khi xác nhận mã kỳ đó hoặc kỳ mới hơn. Kiểm thử cả trường hợp nguồn dời giờ nhưng vẫn trả mã kỳ cũ. Không diễn giải tần suất quá khứ thành dự báo.
 - Khi thay đổi ePlus, giữ phiên bản và bộ đã công bố. Xếp hạng Top 3 trước khi xem kết quả, chỉ chấm theo đúng mã kỳ. Mô phỏng chỉ dùng 30 kỳ liền trước mỗi kỳ đích, tách khỏi điểm công bố và không chọn hạng thắng sau khi quay. Kiểm thử cả 7 sản phẩm, giới hạn cỡ mẫu và trường hợp thiếu mã.
 
+- Với cả 7 game, kiểm tra riêng số trùng kỳ trước và số khớp kỳ đích. So sánh cùng cửa sổ với v3, v4 và kỳ vọng ngẫu nhiên. Giữ các công thức cũ tái lập được. Không thưởng thêm cho kỳ mới nhất khi hòa điểm, không cấm trùng tuyệt đối. Kiểm tra bộ ba thưa, số 0 đầu, vị trí Pro, mặt lặp Bingo và số đặc biệt riêng. Chạy lại kiểm thử chống lặp và ghi rõ thay đổi trước khi đổi công thức.
+- Giữ mã phiên bản trong dữ liệu và hồ sơ công bố. Không hiện phiên bản trong nội dung giao diện, kể cả HTML tĩnh, công thức, mô phỏng và đối chiếu.
+
 ## Web và dữ liệu cho công cụ tìm kiếm
 
 - Cập nhật danh mục tại src/catalog.js. Giữ các liên kết #analysis, #history và #data hoạt động. Khai báo các mục tại src/routes.js. Dùng liên kết HTML có đường dẫn riêng cho mỗi trang, kể cả Dữ liệu. Chỉ dùng hash để nhận diện liên kết cũ. Kiểm tra HTML tạo sẵn, canonical, sitemap, nút quay lại và tải lại ở URL sâu.

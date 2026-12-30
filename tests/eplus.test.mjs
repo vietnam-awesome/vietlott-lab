@@ -72,7 +72,7 @@ test('freeze forecasts before the draw and score stored picks only', () => {
 test('recent frequency changes ranking and future results cannot enter the window', () => {
   const history = sample('mega645');
   for (const [i,d] of history.entries()) d.values = [1,2,3,4,5,i < 10 ? 45 : 6];
-  assert.deepEqual(predict('mega645', 101, history), [1,2,3,4,5,45]);
+  assert.deepEqual(predict('mega645', 101, history, 'v4'), [1,2,3,4,5,45]);
   assert.throws(() => predict('mega645', 100, history));
   assert.throws(() => predict('mega645', 101, history.slice(1)));
   assert.deepEqual(predict('max3d', 101, sample('max3d')), ['000','007']);
@@ -151,7 +151,9 @@ test('Bingo18 distinguishes a shared total with the input from a score for the t
       id: String(203392 - i).padStart(7, '0'), values: code.split('').map(Number),
       date: '2026-12-30', time: '08:11',
     }));
-  const forecast = forecastFor('bingo18', recent);
+  const legacy = {id:'0203393', through:'0203392', model:'decay-5-v4',
+    picks:predict('bingo18', '0203393', recent, 'v4'), commit:'a'.repeat(40), published:1, earliest:2};
+  const forecast = forecastFor('bingo18', recent, {[legacy.id]:legacy});
   assert.equal(forecast.through, '0203392');
   assert.equal(forecast.id, '0203393');
   assert.deepEqual(forecast.picks, [1,3,4]);

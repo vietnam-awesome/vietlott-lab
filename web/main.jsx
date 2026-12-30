@@ -36,7 +36,7 @@ import {useUpdates, Updates, Skeleton} from './Updates.jsx';
 import {Insights, loadInsights} from './Insights.jsx';
 import {Switch, Tabs} from './beui/Controls.jsx';
 import {benchmarkItem, Explanation} from './Benchmark.jsx';
-import {bingoOverlap, compare, forecastFor, scored} from '../src/eplus.mjs';
+import {bingoOverlap, compare, forecastFor, model, scored} from '../src/eplus.mjs';
 import {rank, gapBand} from '../statistics.mjs';
 import {bingo, guides} from '../src/game-rules.js';
 import {repo, games} from '../src/catalog.js';
@@ -508,7 +508,7 @@ function Forecast({game, recent, ledger, next, stale, report}) {
             <div className="other-picks">
               <strong>Cùng dữ liệu đầu vào · Kỳ #{forecast.id}</strong>
               <div>
-                v3 · 10 / 30 <b>{numbers(forecast.alternatives.v3)}</b>
+                Ưu tiên 10 kỳ <b>{numbers(forecast.alternatives.v3)}</b>
               </div>
               <div>
                 Tần suất 30 kỳ <b>{numbers(forecast.alternatives.flat)}</b>
@@ -519,24 +519,22 @@ function Forecast({game, recent, ledger, next, stale, report}) {
             <p>Mã dự đoán là mã kế tiếp trong dữ liệu hiện có. Lịch dự kiến chưa xác nhận mã kỳ.</p>
           )}
           <p>Chỉ chấm dự đoán đã công bố trước giờ quay. Tần suất cũ không làm tăng xác suất trúng.</p>
-          {forecast?.top ? (
+          {forecast?.model === model ? (
             <p>
-              ePlus v4 tính trên 30 kỳ. Kỳ gần nhất có trọng số 1, sau mỗi 5 kỳ trọng số giảm một nửa. Điểm bộ
-              số bằng tổng trọng số các lần xuất hiện của từng giá trị chính được chọn. Điểm dùng để xếp hạng
-              và không biểu thị xác suất.
+              Trong 30 kỳ, mỗi lần xuất hiện được 1 điểm, riêng kỳ mới nhất được 0,25 điểm.
+              {game.startsWith('max') && ' Mỗi bộ ba được cộng thêm điểm trung bình của ba chữ số theo vị trí.'}
+              {' '}Khi bằng điểm, mã kỳ đích quyết định thứ tự. Điểm không biểu thị xác suất trúng.
             </p>
-          ) : (
-            <p>
-              Bản công bố cũ giữ nguyên bộ số đã lưu. v3 dùng 60% tần suất trong 10 kỳ và 40% trong 30 kỳ.
-            </p>
-          )}
+          ) : forecast ? (
+            <p>Bộ đã công bố giữ nguyên theo công thức tại thời điểm chốt.</p>
+          ) : null}
           <p>
             {game === 'bingo18'
               ? 'Xếp hạng cả bộ ba, giữ số lặp và bỏ qua thứ tự.'
               : game === 'max3dpro'
                 ? 'Xếp hạng riêng từng vị trí của cặp Đặc biệt.'
                 : 'Chọn các số có điểm cao nhất.'}{' '}
-            Nếu bằng điểm, ưu tiên số xuất hiện gần hơn rồi đến số nhỏ hơn. Số đặc biệt tính riêng. Keno và
+            Số đặc biệt tính riêng. Keno và
             Bingo18 tính lại sau mỗi kết quả mới. Bộ số có thể trùng kỳ trước.
           </p>
         </>
@@ -557,7 +555,7 @@ function Forecast({game, recent, ledger, next, stale, report}) {
       description: rows.length ? (
         <>
           <p>
-            Chỉ tính lựa chọn chính (Top 1 với v4) và bộ đã công bố của phiên bản cũ. Trùng {hits}/{total}{' '}
+            Chỉ tính bộ chính đã công bố cho từng kỳ. Trùng {hits}/{total}{' '}
             {unit} trên {rows.length} kỳ đủ điều kiện trong {Math.min(30, recent.length)} kỳ gần nhất.
           </p>
           {extra && (
@@ -591,7 +589,7 @@ function Forecast({game, recent, ledger, next, stale, report}) {
                 {extra && (row.bonus ? ' · Trùng số đặc biệt' : ' · Lệch số đặc biệt')}
               </strong>
               <div>
-                {row.top ? 'v4 · Top 1' : 'ePlus'} <b>{numbers(row.picks)}</b>
+                {row.top ? 'Top 1' : 'ePlus'} <b>{numbers(row.picks)}</b>
               </div>
               {row.top?.slice(1).map(({picks}, i) => {
                 const check = compare(game, picks, row.values);
@@ -608,7 +606,7 @@ function Forecast({game, recent, ledger, next, stale, report}) {
                   const check = compare(game, values, row.values);
                   return (
                     <div key={key}>
-                      {key === 'v3' ? 'v3' : 'Tần suất 30 kỳ'} <b>{numbers(values)}</b> · {check.hits}/
+                      {key === 'v3' ? 'Ưu tiên 10 kỳ' : 'Tần suất 30 kỳ'} <b>{numbers(values)}</b> · {check.hits}/
                       {check.count} {unit}
                     </div>
                   );
@@ -632,7 +630,7 @@ function Forecast({game, recent, ledger, next, stale, report}) {
         <div className="forecast-heading">
           <h2>
             <Sparkles size={17} />
-            Dự đoán ePlus{forecast?.top && ' v4'}
+            Dự đoán ePlus
             {forecast && <span>Kỳ tiếp theo #{forecast.id}</span>}
           </h2>
           {forecast && (
