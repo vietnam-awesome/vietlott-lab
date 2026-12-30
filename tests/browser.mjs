@@ -72,6 +72,26 @@ try {
   for (const [game, size] of Object.entries(sizes)) {
     await page.locator('.games a[href="' + routeFor(game, 'analysis').path + '"]').click();
     await page.waitForSelector('[data-game="' + game + '"] .matrix-grid');
+    const panel = page.locator('.eplus');
+    await panel.locator('.simulation summary').click();
+    assert.equal(await panel.locator('[data-model]').count(), 6);
+    assert.match(await panel.locator('.simulation').innerText(), /Ngẫu nhiên/);
+    if (await panel.locator('.pick-switch').count()) {
+      const unique=new Set();
+      for(const [index,key] of ['v4','second','third'].entries()){
+        await panel.getByRole('radio',{name:'Top '+(index+1)}).click();
+        unique.add(await panel.locator('.balls').innerText());
+        assert.match(await panel.locator('.pick-reason').innerText(),/điểm/);
+        assert.equal(await panel.locator('[data-model][aria-current=true]').getAttribute('data-model'),key);
+      }
+      assert.equal(unique.size,3);
+      await panel.getByRole('radio',{name:'Top 1'}).click();
+      await panel.locator('.method summary').click();
+      assert.equal(await panel.locator('.other-picks b').count(),2);
+      await panel.locator('.method summary').click();
+    }
+    assert.doesNotMatch(await panel.innerText(), /undefined|NaN|Infinity/);
+    await panel.locator('.simulation summary').click();
     const prizes = page.locator('.prize-panel');
     await prizes.locator('summary').click();
     const expectedRows = {power655:5, mega645:4, lotto535:7, keno:39, bingo18:17, max3d:4, max3dpro:8};

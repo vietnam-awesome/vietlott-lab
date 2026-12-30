@@ -1,3 +1,4 @@
+import {benchmark} from '../src/benchmark.mjs';
 import {readFile, writeFile, mkdir, copyFile} from 'node:fs/promises';
 import {readHistory} from '../statistics.mjs';
 import {products} from '../src/products.js';
@@ -38,7 +39,7 @@ for (const name of [...Object.keys(report), ...Object.keys(products)]) {
     await writeFile('dist/data/' + name + '.csv', csv(name, draws));
   }
   const summary = {...analyze(name, draws), source, test: game?.test};
-  summaries[name] = {...summary, forecasts: forecasts[name] ?? {}};
+  summaries[name] = {...summary, forecasts: forecasts[name] ?? {}, benchmark: benchmark(name, draws)};
   details[name] = insights(name, draws, summary.windows);
   await writeFile('dist/data/insights-' + name + '.json', JSON.stringify(details[name]));
   await writeFile('dist/data/' + name + '.json', JSON.stringify(summaries[name]));

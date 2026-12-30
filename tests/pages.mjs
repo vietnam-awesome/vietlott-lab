@@ -25,6 +25,10 @@ export async function checkPages(browser, origin, get, catalog) {
       const root = new URL($('base').attr('href'), url);
       assert.equal(root.href, site);
       $('a').each((_, el) => linked.add(new URL($(el).attr('href'), root).href));
+      if (id==='matrix'||view==='history') {
+        assert.equal($('.simulation [data-model]').length,6);
+        assert.ok($('.simulation').text().includes('Ngẫu nhiên'));
+      }
       if (view === 'data') {
         const dataset = graph.find((g) => g['@type'] === 'Dataset');
         assert.equal(dataset.temporalCoverage, product.from + '/' + product.through);
