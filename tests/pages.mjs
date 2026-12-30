@@ -24,6 +24,9 @@ export async function checkPages(browser, origin, get, catalog) {
       assert.equal(graph[0].url, url);
       const root = new URL($('base').attr('href'), url);
       assert.equal(root.href, site);
+      assert.equal(new URL($('link[rel=icon]').attr('href'), root).href, site + 'favicon.svg');
+      assert.equal($('.games [role=tooltip]').length, products.length);
+      assert.equal($('#tip-' + game + ' small').text(), product.draws.toLocaleString('vi-VN') + ' kỳ đã lưu');
       $('a').each((_, el) => linked.add(new URL($(el).attr('href'), root).href));
       if (id==='matrix'||view==='history') {
         assert.equal($('.simulation [data-model]').length,6);
@@ -111,8 +114,22 @@ export async function checkNavigation(browser, origin) {
     await page.waitForSelector('.matrix-grid');
     assert.equal(await page.title(), original);
     assert.equal(await page.locator('link[rel=alternate]').count(), 1);
+    for (const link of await page.locator('.games a').all()) {
+      await link.hover();
+      const tooltip = link.locator('[role=tooltip]');
+      assert.ok(await tooltip.isVisible());
+      assert.match(await tooltip.innerText(), /kỳ đã lưu/);
+      const box = await tooltip.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= page.viewportSize().width);
+      await page.keyboard.press('Escape');
+      await tooltip.waitFor({state: 'hidden'});
+    }
+    await page.route('**/data/keno.json', (r) => r.abort(), {times: 1});
+    await page.locator('.games a[aria-label="Keno"]').click();
+    await page.locator('[data-game=keno] .matrix-grid').waitFor();
+    assert.equal(await page.locator('.unavailable').count(), 0);
     let attempts = 0;
-    await page.route('**/data/keno.json', (r) => (++attempts === 1 ? r.abort() : r.continue()));
+    await page.route('**/data/keno.json', (r) => (++attempts <= 2 ? r.abort() : r.continue()));
     await page.goto(origin + '/keno/du-lieu/');
     await page.locator('.check-status').filter({hasText: 'bản lưu'}).waitFor();
     assert.equal(
@@ -122,7 +139,7 @@ export async function checkNavigation(browser, origin) {
     const documentCount = documents.length;
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await page.waitForSelector('.update-buttons');
-    assert.equal(attempts, 2);
+    assert.equal(attempts, 3);
     assert.equal(documents.length, documentCount);
     assert.equal(
       await page.locator('.sources .download').evaluate((el) => el.href),

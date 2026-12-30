@@ -1,0 +1,63 @@
+.games a {
+  position: relative;
+}
+.games [role='tooltip'] {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  width: min(310px, 85vw);
+  padding: 15px 17px;
+  white-space: normal;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.6;
+  background: var(--card, white);
+  color: var(--foreground, #1b2038);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 0 12px 35px #0d122529;
+}
+.dark .games [role='tooltip'] {
+  color: #eeeef5;
+}
+.games [role='tooltip'] strong {
+  font-size: 15px;
+}
+.games [role='tooltip'] b {
+  margin-top: 4px;
+  color: var(--violet);
+  font-weight: 600;
+}
+.games [role='tooltip'] small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.games a:first-child [role='tooltip'] {
+  left: 0;
+  transform: none;
+}
+.games a:last-child [role='tooltip'] {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+@media (min-width: 801px) {
+  .games a:nth-child(2) [role='tooltip'] {
+    left: 0;
+    transform: none;
+  }
+  .games a:nth-last-child(2) [role='tooltip'] {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+  .games a:not([data-dismissed]):is(:hover, :focus-visible) [role='tooltip'] {
+    display: grid;
+    gap: 5px;
+  }
+}

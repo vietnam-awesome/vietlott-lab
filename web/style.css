@@ -1223,3 +1223,35 @@ footer span {
   border-top: 1px solid var(--line);
 }
 .prize-panel dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Align the forecast and prize columns with the matrix and ranking. */
+@media (min-width: 1160px) {
+  .wrap { max-width: 1360px; }
+  .games { margin: 18px 0 14px; }
+  .draw-insights:has(.eplus):has(.prize-panel) {
+    grid-template-columns: minmax(0, 2.25fr) minmax(290px, 1fr);
+    gap: 18px;
+  }
+  .panel.eplus {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(285px, 1fr);
+    gap: 20px;
+    align-items: start;
+    padding: 20px;
+  }
+  .forecast-sections { margin: 0; }
+  .forecast-sections .be-trigger { padding-inline: 12px; gap: 7px; }
+  .forecast-sections .be-body { padding-inline: 12px; }
+  .draw-insights .forecast-numbers .balls { gap: 8px; margin: 12px 0; }
+  .eplus .balls:not(.keno,.max3d,.max3dpro) b { width: clamp(38px, 3.1vw, 48px); }
+  .eplus .balls.keno b { font-size: 15px; }
+  .draw-insights .forecast-meta, .draw-insights .forecast-heading small { margin: 0; }
+  .draw-insights .forecast-heading small { margin-top: 6px; }
+  .draw-insights .prize-value { margin-top: 8px; }
+  .prize-panel .be-trigger { padding: 14px 16px; }
+  .prize-value strong { font-size: 21px; }
+  .draw-reference { gap: 10px; }
+  .game-notes .be-trigger { min-height: 48px; }
+  .forecast-sections .be-card[data-state=open] .be-body,
+  .forecast-sections details[open] .be-body { max-height: 55vh; overflow: auto; }
+}

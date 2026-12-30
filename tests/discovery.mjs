@@ -10,6 +10,9 @@ export async function checkDiscovery(browser, origin) {
     assert.equal(response.status, 200, path);
     return response.text();
   };
+  const icon = await fetch(origin + '/favicon.svg');
+  assert.equal(icon.headers.get('content-type'), 'image/svg+xml');
+  assert.match(await icon.text(), /<svg/);
   const catalog = JSON.parse(await get('data/catalog.json'));
   const {site, products} = catalog;
   assert.deepEqual(

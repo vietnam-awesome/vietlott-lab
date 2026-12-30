@@ -1,3 +1,5 @@
+import {GameNav} from './GameNav.jsx';
+export {GameNav};
 import {BouncyAccordion} from './beui/BouncyAccordion.jsx';
 import {Select} from './beui/Select.jsx';
 import React, {useEffect, useState} from 'react';
@@ -943,8 +945,8 @@ function Dashboard({heading, game, data, view, section, auto, setAuto, refresh})
   );
 }
 
-async function loadSummary(game, signal) {
-  const res = await fetch('data/' + game + '.json', {signal});
+async function loadSummary(game, signal, retry) {
+  const res = await fetch('data/' + game + '.json', {signal, cache: retry ? 'reload' : 'default'});
   if (!res.ok) throw Error(res.statusText);
   const summary = await res.json();
   if (!summary.recent?.length || !summary.series?.length || !summary.windows?.length || !summary.source)
@@ -973,27 +975,28 @@ function waitForRetry(delay, signal) {
 }
 
 async function connectSummary(game, signal, onFailure) {
-  let delay = 5000;
+  const initialDelay = 750;
+  let delay = initialDelay;
   while (!signal.aborted) {
     const request = new AbortController();
     const stop = () => request.abort();
     const timer = setTimeout(stop, 15000);
     signal.addEventListener('abort', stop, {once: true});
     try {
-      return await loadSummary(game, request.signal);
+      return await loadSummary(game, request.signal, delay > initialDelay);
     } catch {
       if (signal.aborted) return;
-      onFailure();
+      if (delay > initialDelay || navigator.onLine === false) onFailure();
     } finally {
       clearTimeout(timer);
       signal.removeEventListener('abort', stop);
     }
     await waitForRetry(delay, signal);
-    delay = Math.min(60000, delay * 2);
+    delay = Math.min(60000, Math.max(5000, delay * 2));
   }
 }
 
-export function App({snapshot}) {
+export function App({snapshot, counts}) {
   const [page, navigate] = useState(() => snapshot?.page ?? currentPage());
   const {game, view, section} = page ?? routeFor('power655', 'analysis');
   const [auto, setAuto] = useState(true);
@@ -1016,18 +1019,7 @@ export function App({snapshot}) {
     <>
       <Header game={game} view={view} />
       <main className="wrap">
-        <div className="games">
-          {Object.entries(games).map(([id, [label, color]]) => (
-            <a
-              href={routeFor(id, view, section).path}
-              aria-current={game === id ? 'true' : undefined}
-              key={id}
-            >
-              <i style={{background: color}} />
-              {label}
-            </a>
-          ))}
-        </div>
+        <GameNav game={game} view={view} section={section} counts={counts} />
         {data ? (
           <Dashboard
             heading={page?.heading}
@@ -1042,8 +1034,10 @@ export function App({snapshot}) {
           />
         ) : failure === game ? (
           <p className="panel unavailable" role="alert">
-            Chưa tải được dữ liệu. Trang sẽ tự thử lại.{' '}
+            Chưa tải được dữ liệu {games[game][0]}. Trang sẽ tự thử lại.{' '}
             <button onClick={() => retry((n) => n + 1)}>Thử lại</button>
+            {' · '}
+            <a href={games[game][2] + '.html'}>Xem bản lưu</a>
           </p>
         ) : (
           <Skeleton view={view} />
@@ -1086,7 +1080,12 @@ async function startApp() {
     }
   }
   document.getElementById('page-footer').replaceChildren();
-  createRoot(root).render(<App />);
+  const counts = Object.fromEntries(
+    Array.from(document.querySelectorAll('#directory [data-product]'), ({dataset}) => [
+      dataset.product, Number(dataset.count),
+    ]),
+  );
+  createRoot(root).render(<App counts={counts} />);
 }
 
 if (!import.meta.env.SSR) startApp();
