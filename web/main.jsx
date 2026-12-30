@@ -28,7 +28,7 @@ import {mergeRecent} from './live.js';
 import {useUpdates, Updates, Skeleton} from './Updates.jsx';
 import {Insights, loadInsights} from './Insights.jsx';
 import {Switch, Tabs} from './beui/Controls.jsx';
-import {forecastFor, scored} from '../src/eplus.mjs';
+import {bingoOverlap, forecastFor, scored} from '../src/eplus.mjs';
 import {rank, gapBand} from '../statistics.mjs';
 import {bingo, guides} from '../src/game-rules.js';
 import {repo, games} from '../src/catalog.js';
@@ -444,7 +444,8 @@ function Forecast({game, recent, ledger, next, stale}) {
     </a>;
   }
   const hits = rows.reduce((sum, row) => sum + row.hits, 0);
-  const total = rows.length * (rows[0]?.count ?? 0);
+  const total = rows.reduce((sum, row) => sum + row.count, 0);
+  const overlap = game === 'bingo18' && forecast && bingoOverlap(forecast.picks, recent[0]);
   const extra = rows[0]?.bonus != null;
   const unit = game === 'max3dpro' ? 'vị trí' : game.startsWith('max') ? 'bộ ba đặc biệt' : game === 'bingo18' ? 'mặt' : 'số chính';
   function numbers(values) {
@@ -460,13 +461,14 @@ function Forecast({game, recent, ledger, next, stale}) {
     <section className="panel eplus">
       <div className="forecast-overview">
         <div className="forecast-heading">
-          <h2><Sparkles size={17} />Dự đoán ePlus{forecast && <span>Kỳ #{forecast.id}</span>}</h2>
+          <h2><Sparkles size={17} />Dự đoán ePlus{forecast && <span>Kỳ tiếp theo #{forecast.id}</span>}</h2>
           {forecast && (
             <div className="forecast-meta">
               <span>{forecast.record ? proof(forecast.record) : 'Tạm tính'}</span>
-              <span>30 kỳ đến #{forecast.through}</span>
+              <span>Dựa trên 30 kỳ đến #{forecast.through}</span>
             </div>
           )}
+          {overlap && <small className="forecast-overlap">{overlap}</small>}
           {forecast && stale && <small role="status">Dữ liệu có thể chậm. Kỳ dự đoán có thể đã qua.</small>}
         </div>
         {forecast ? (
@@ -489,15 +491,18 @@ function Forecast({game, recent, ledger, next, stale}) {
         <p>Chưa có kỳ đủ điều kiện đối chiếu. Chỉ tính bộ số đã chốt trước giờ quay.</p>
       </details> : <details className="scores">
         <summary>
-          Đối chiếu {rows.length} kỳ ({(100 * hits / total).toLocaleString('vi-VN', {maximumFractionDigits: 2})}%)
+          Đối chiếu {rows.length} kỳ ({(100 * hits / total).toLocaleString('vi-VN', {maximumFractionDigits: 2})}%{game === 'bingo18' && ' mặt trùng'})
         </summary>
         <p>Trùng {hits}/{total} {unit} trên {rows.length} kỳ đủ điều kiện trong {Math.min(30, recent.length)} kỳ gần nhất.</p>
         {extra && <p>Số đặc biệt trùng {rows.filter(r => r.bonus).length}/{rows.length} kỳ.</p>}
-        {game === 'bingo18' && <p>Đúng tổng {rows.filter(r => r.sameTotal).length}/{rows.length} kỳ · Đúng nhóm {rows.filter(r => r.sameGroup).length}/{rows.length} kỳ</p>}
+        {game === 'bingo18' && <p>Đúng cả bộ ba {rows.filter(r => r.hits === 3).length}/{rows.length} kỳ · Đúng tổng {rows.filter(r => r.sameTotal).length}/{rows.length} kỳ · Đúng nhóm {rows.filter(r => r.sameGroup).length}/{rows.length} kỳ</p>}
         <p>Kỳ chỉ có ngày quay cần bản ghi từ trước ngày đó. {game === 'max3dpro' ? 'Đối chiếu từng bộ theo đúng vị trí.' : 'Mỗi số chỉ được ghép một lần, không xét thứ tự.'} Tỷ lệ trên tính theo số phần tử trùng, không phải tỷ lệ trúng giải.</p>
         {rows.map(row => (
           <article key={row.id}>
             <strong>#{row.id} · Trùng {row.hits}/{row.count} {unit}
+              {game === 'bingo18' && (row.hits === 3 ? ' · Đúng cả bộ ba' : ' · Khác bộ ba')}
+              {game === 'bingo18' && (row.sameTotal ? ' · Đúng tổng' : ' · Lệch tổng')}
+              {game === 'bingo18' && (row.sameGroup ? ' · Đúng nhóm' : ' · Lệch nhóm')}
               {row.reversed && ' · Đảo thứ tự'}
               {row.jackpot2 && ' · 5 số chính + số đặc biệt trong 6 số chọn'}
               {extra && (row.bonus ? ' · Trùng số đặc biệt' : ' · Lệch số đặc biệt')}</strong>

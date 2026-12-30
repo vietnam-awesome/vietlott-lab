@@ -155,3 +155,23 @@ test('an explicit waiting ID survives an old ok reply on the first visit', () =>
   assert.deepEqual(pendingDraw(waiting, null, old, 5000), {id: '0203359', since: 100});
   assert.deepEqual(pendingDraw(null, null, old, 301000), {id: '0203359', since: 300000});
 });
+
+test('Bingo18 one-minute placeholder triggers a recheck without a false draw deadline', () => {
+  const feed = {
+    schemaVersion: 2, runtt: 0, sync: {state:'ok'},
+    lastResult: {ky:'0203392', date:'2026-12-30 08:11:00', kq:['5','2','1']},
+    next_ky:'0203393', next_date:'2026-12-30 08:12:00',
+  };
+  const now = vietnamTime('2026-12-30 08:11:35');
+  const first = readLive('bingo18', feed, now);
+  assert.equal(first.next, null);
+  assert.equal(delayUntilCheck('bingo18', first, now), 25000);
+  const later = now + 31000;
+  assert.equal(delayUntilCheck('bingo18', first, later), 5000);
+  assert.equal(delayUntilCheck('bingo18', first, later + 60000), 30000);
+  const fixed = readLive('bingo18', {...feed, next_date:'2026-12-30 08:17:00'}, later);
+  assert.equal(fixed.next.id, feed.next_ky);
+  assert.equal(pendingDraw(null, first, fixed, later), null);
+  assert.equal(delayUntilCheck('bingo18', fixed, later), 294000);
+  assert.equal(pendingDraw(null, fixed, fixed, fixed.next.at).id, feed.next_ky);
+});

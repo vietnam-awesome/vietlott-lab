@@ -186,9 +186,11 @@ Trường `prizes` chỉ lưu những kỳ có thông tin thưởng hợp lệ t
 
 ## Dự đoán ePlus trước giờ quay
 
-Trong **Lịch sử**, ePlus hiển thị bộ số đã công bố cho mã kỳ tiếp theo khi có lịch trực tiếp từ Vietlott. Workflow Research trên main đọc lịch sau khi kiểm tra, bao gồm lần đồng bộ hằng ngày. Khi còn hơn một phút, ePlus công bố theo lô từ kỳ sắp tới (2 kỳ Lotto, 1 kỳ cho sản phẩm khác). Không thay bộ số đã lưu. JavaScript tính điểm = 0,6 × số lần trong 10 kỳ / 10 + 0,4 × số lần trong 30 kỳ / 30. Xếp giảm dần, hòa thì ưu tiên lần xuất hiện mới hơn rồi số nhỏ hơn. Chấm riêng số đặc biệt, Max 3D dùng hai bộ ba đặc biệt, Max 3D Pro xếp hạng riêng từng vị trí. Bingo18 xếp hạng theo bộ ba có thể lặp và so thêm tổng, nhóm Nhỏ/Hòa/Lớn. Keno gợi ý bậc 10 và dò trên cả 20 số. Bản ghi cũ giữ nguyên số lượng đã công bố. Mở **Cách chơi** dưới kết quả để xem quy tắc từng trò. Keno và Bingo18 tính lại bộ số tạm tính sau mỗi kết quả mới, kể cả khi bản ghi cũ thuộc lô nhiều kỳ. Khi chấm, chỉ dùng bản ghi đã công bố. Hai cửa sổ liên tiếp có thể cho cùng bộ số. Đây là giả thuyết thử nghiệm, không chứng minh lợi thế dự báo.
+Trong **Phân tích → Ma trận** và **Lịch sử**, ePlus hiển thị bộ số đã công bố cho mã kỳ tiếp theo khi có lịch trực tiếp từ Vietlott. Workflow Research trên main đọc lịch sau khi kiểm tra, bao gồm lần đồng bộ hằng ngày. Khi còn hơn một phút, ePlus công bố theo lô từ kỳ sắp tới (2 kỳ Lotto, 1 kỳ cho sản phẩm khác). Không thay bộ số đã lưu. JavaScript tính điểm = 0,6 × số lần trong 10 kỳ / 10 + 0,4 × số lần trong 30 kỳ / 30. Xếp giảm dần, hòa thì ưu tiên lần xuất hiện mới hơn rồi số nhỏ hơn. Chấm riêng số đặc biệt, Max 3D dùng hai bộ ba đặc biệt, Max 3D Pro xếp hạng riêng từng vị trí. Bingo18 xếp hạng theo bộ ba có thể lặp và so thêm tổng, nhóm Nhỏ/Hòa/Lớn. Keno gợi ý bậc 10 và dò trên cả 20 số. Bản ghi cũ giữ nguyên số lượng đã công bố. Mở **Cách chơi** dưới kết quả để xem quy tắc từng trò. Keno và Bingo18 tính lại bộ số tạm tính sau mỗi kết quả mới, kể cả khi bản ghi cũ thuộc lô nhiều kỳ. Khi chấm, chỉ dùng bản ghi đã công bố. Hai cửa sổ liên tiếp có thể cho cùng bộ số. Đây là giả thuyết thử nghiệm, không chứng minh lợi thế dự báo.
 
 Commit đầu công bố bộ số trong data/eplus.json. Sau khi push thành công, runner ghi thời điểm xác nhận và SHA bằng commit thứ hai. Trang liên kết đến bản công bố gốc. Kho giữ khoảng 100 kỳ đã qua và các kỳ tương lai, các phiên bản cũ vẫn có trong Git. Nếu thiếu lịch, push lỗi hoặc quá giờ, có thể không có dự đoán hợp lệ.
+
+Ví dụ, kỳ #0203392 ra 1–2–5 và dự đoán tạm tính cho #0203393 là 1–3–4. Cả hai có tổng 8, thuộc nhóm Nhỏ. Ghi chú trùng tổng với kỳ trước chỉ giúp đọc hai bộ số. Chỉ kết quả #0203393 mới có thể dùng để đối chiếu dự đoán của #0203393. Tỷ lệ mặt trùng, số kỳ đúng cả bộ ba, đúng tổng và đúng nhóm được báo riêng.
 
 Trong 30 kỳ gần nhất, chỉ chấm bộ số có xác nhận trước giờ quay của lô và trước thời gian kết quả tương ứng (giờ Việt Nam). Nếu chỉ biết ngày kết quả, yêu cầu công bố trước ngày đó. Tỷ lệ trùng bằng số phần tử trùng chia tổng phần tử dự đoán đã chấm, tách riêng số đặc biệt. Không tạo lại dự đoán sau quay.
 
@@ -204,7 +206,7 @@ Workflow Fast draw snapshots chạy theo lịch 5 phút một lần, lưu tối 
 
 ### Lịch quay dự kiến
 
-Ưu tiên lịch có mã kỳ từ Vietlott. Khi thiếu giờ quay mới, trang hiển thị lịch thông thường theo giờ Việt Nam (UTC+7), tách khỏi bộ đếm thử kết nối lại. Bingo18 từ 06:05 tới 21:53 cách 6 phút, Keno từ 06:08 tới 21:52 cách 8 phút. Lịch dự kiến không xác nhận mã kỳ, không dùng để chấm dự đoán và có thể khác lịch điều chỉnh của Vietlott.
+Ưu tiên lịch có mã kỳ từ Vietlott. Ngay sau kỳ Bingo18 đúng lịch, nguồn đôi khi trả giờ kế tiếp chỉ cách một phút rồi điều chỉnh lại. Trang dùng mốc này để kiểm tra lại và hiển thị giờ dự kiến trong lúc chờ, giữ nguyên mã kỳ dự đoán. Khi thiếu giờ quay mới, trang hiển thị lịch thông thường theo giờ Việt Nam (UTC+7), tách khỏi bộ đếm thử kết nối lại. Bingo18 từ 06:05 tới 21:53 cách 6 phút, Keno từ 06:08 tới 21:52 cách 8 phút. Lịch dự kiến không xác nhận mã kỳ, không dùng để chấm dự đoán và có thể khác lịch điều chỉnh của Vietlott.
 
 ### Bộ chọn
 

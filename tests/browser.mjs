@@ -1,6 +1,6 @@
 import {routeFor} from '../src/routes.js';
 import {checkDiscovery} from './discovery.mjs';
-import {checkNightSchedule, checkMirror, checkUpdates, checkScheduledDraw, checkRescheduledDraw} from './updates.mjs';
+import {checkBingoPlaceholder, checkNightSchedule, checkMirror, checkUpdates, checkScheduledDraw, checkRescheduledDraw} from './updates.mjs';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {serve} from '../scripts/serve.js';
@@ -14,6 +14,7 @@ try {
   );
   await checkDiscovery(browser, 'http://127.0.0.1:' + server.address().port);
   await checkNightSchedule(browser, 'http://127.0.0.1:' + server.address().port);
+  await checkBingoPlaceholder(browser, "http://127.0.0.1:" + server.address().port);
   await checkMirror(browser, 'http://127.0.0.1:' + server.address().port);
   await checkUpdates(browser, 'http://127.0.0.1:' + server.address().port);
   await checkScheduledDraw(browser, 'http://127.0.0.1:' + server.address().port);
@@ -176,7 +177,7 @@ try {
       if (view !== 'data') {
         const count = {power655:7, mega645:6, lotto535:6, keno:10, bingo18:3, max3d:2, max3dpro:2};
         assert.equal(await page.locator('.eplus .balls b').count(), count[game]);
-        assert.match(await page.locator('.eplus h2').innerText(), /Kỳ #\d+/);
+        assert.match(await page.locator('.eplus h2').innerText(), /Kỳ tiếp theo #\d+/);
       }
       for (const width of [320, 390, 768, 1366]) {
         await page.setViewportSize({width, height: 900});
