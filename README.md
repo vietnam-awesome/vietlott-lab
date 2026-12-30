@@ -184,13 +184,13 @@ Trường `prizes` chỉ lưu những kỳ có thông tin thưởng hợp lệ t
 - Đo mức ổn định qua các giai đoạn và so sánh mô hình trên cùng các kỳ chưa quan sát.
 - Mở rộng lịch sử tiền thưởng khi có thêm nguồn chính thức. Chỉ từ kết quả quay không thể kết luận người chơi thường mua bộ số nào.
 
-## Dự đoán ePlus v4 trước giờ quay
+## Dự đoán ePlus v5 trước giờ quay
 
 Mở **Phân tích → Ma trận** hoặc **Lịch sử** của một sản phẩm. Chọn **Top 1**, **Top 2** hoặc **Top 3** để xem các bộ có điểm cao nhất. Mỗi bộ hiển thị điểm, số lần xuất hiện và kỳ gần nhất của một giá trị nổi bật hoặc giá trị làm bộ đó khác Top 1. **Công thức ePlus** cho xem thêm bộ v3 và bộ theo tần suất đều, tính trên cùng 30 kỳ đầu vào.
 
 ### Xếp hạng
 
-[JavaScript](src/eplus.mjs) lấy 30 kỳ đã hoàn tất trước mã đích. Mỗi lần xuất hiện cách kết quả mới nhất `i` kỳ đóng góp `2 ** (-i / 5)` điểm. Trọng số lần lượt là 1 ở kỳ mới nhất, 0,5 ở 5 kỳ trước và 0,25 ở 10 kỳ trước. Khi bằng điểm, ưu tiên giá trị mới xuất hiện hơn, sau đó đến số nhỏ hơn. Điểm xếp hạng không biểu thị xác suất trúng.
+[JavaScript](src/eplus.mjs) lấy 30 kỳ đã hoàn tất trước mã đích. Mỗi lần xuất hiện được 1 điểm, riêng kỳ mới nhất được 0,25 điểm để giảm thiên lệch về kỳ này. Khi hòa điểm, thứ tự được xác định theo mã kỳ đích và giá trị. Không cấm trùng. Với cả hai trò Max, cộng thêm trung bình điểm tần suất từng chữ số ở đúng hàng trăm, chục và đơn vị. Một bộ chưa xuất hiện vẫn có thể được chọn. Mã mô hình lưu trong dữ liệu, giao diện dùng tên phương pháp. Điểm xếp hạng không biểu thị xác suất trúng.
 
 - Power 6/55 và Mega 6/45 chọn 6 số chính, Lotto 5/35 chọn 5, Keno chọn 10 và dò trên 20 số. Xếp hạng các bộ khác nhau theo tổng điểm số chính. Chọn số đặc biệt riêng cho mỗi bộ. Power loại các số chính khi chọn số đặc biệt, Lotto cho phép trùng giữa hai nhóm.
 - Bingo18 tính điểm cả bộ ba, giữ mặt lặp, bỏ qua thứ tự. Đối chiếu riêng số mặt, cả bộ, tổng và nhóm. Hai bộ có thể cùng tổng 8 như kết quả #0203392 (1–2–5) và dự đoán cho #0203393 (1–3–4). Chỉ kết quả #0203393 mới dùng để đối chiếu kỳ đó.
@@ -198,11 +198,13 @@ Mở **Phân tích → Ma trận** hoặc **Lịch sử** của một sản ph�
 
 ### Mô phỏng và đối chiếu
 
+`benchmark.overlap` so với kỳ trước (full chỉ tính phần chính, bonus riêng). `benchmark.rows` chấm kỳ đích (full gồm cả số đặc biệt nếu có). Xem [so sánh 500 kỳ](docs/backtest-v5.md).
+
 [Mô phỏng](src/benchmark.mjs) chạy ngoại tuyến khi build cho tối đa 1.000 kỳ gần nhất đủ 30 kỳ liền trước. Bỏ qua cửa sổ thiếu mã. Kho gồm cả lịch sử từ nguồn dự phòng. Max 3D Pro có 823 kỳ ở thời điểm triển khai, đủ 793 kỳ đánh giá. Tệp JSON thống kê từng sản phẩm có trường `benchmark` lưu cỡ mẫu, phạm vi và số liệu từng phương pháp.
 
-- Mỗi kỳ có ba hàng v4 được chấm riêng theo thứ hạng ban đầu. v3 dùng 60% tần suất 10 kỳ và 40% tần suất 30 kỳ. Mô hình còn lại tính đều 30 kỳ. Mỗi phương pháp dùng cùng một tập kỳ đích và một bộ mỗi kỳ.
+- Mỗi kỳ có ba hàng v5 được chấm riêng theo thứ hạng ban đầu. v4 giảm một nửa trọng số mỗi 5 kỳ, ưu tiên lần gần nhất khi hòa điểm. v3 dùng 60% tần suất 10 kỳ và 40% tần suất 30 kỳ. Mô hình còn lại tính đều 30 kỳ. Mỗi phương pháp dùng cùng một tập kỳ đích và một bộ mỗi kỳ.
 - Tỷ lệ trùng bằng số giá trị chính trùng chia tổng số đã chọn, mỗi giá trị thực tế chỉ ghép một lần. Đủ bộ yêu cầu khớp cả số đặc biệt nếu có. Mốc ngẫu nhiên tính theo kỳ vọng toán học khi chọn đều, gồm 216 cách gieo ba mặt cho Bingo18. Mốc này không thay đổi qua các lần build. Chênh lệch nhỏ trong lịch sử chưa chứng minh lợi thế dự báo.
-- **Đối chiếu** chỉ dùng dự đoán có xác nhận công bố trước giờ quay và đúng mã kỳ trong 30 kết quả gần nhất. Nếu chỉ biết ngày kết quả, yêu cầu công bố trước ngày đó theo giờ Việt Nam. Chỉ Top 1 v4 hoặc bộ chính đã công bố của bản cũ đóng góp vào tỷ lệ chung. Các bộ còn lại được đối chiếu riêng từng kỳ. Bản tạm tính, mô phỏng và dự đoán thiếu xác nhận không được cộng vào thống kê này.
+- **Đối chiếu** chỉ dùng dự đoán có xác nhận công bố trước giờ quay và đúng mã kỳ trong 30 kết quả gần nhất. Nếu chỉ biết ngày kết quả, yêu cầu công bố trước ngày đó theo giờ Việt Nam. Chỉ Top 1 hoặc bộ chính đã công bố của bản cũ đóng góp vào tỷ lệ chung. Các bộ còn lại được đối chiếu riêng từng kỳ. Bản tạm tính, mô phỏng và dự đoán thiếu xác nhận không được cộng vào thống kê này.
 
 Workflow Research trên main đọc lịch sau khi kiểm tra. Khi còn hơn một phút, ePlus công bố từ kỳ sắp tới (2 kỳ Lotto dùng cùng dữ liệu tại lúc chốt, 1 kỳ cho mỗi sản phẩm khác). Commit đầu ghi Top 3, điểm, dữ liệu giải thích, bộ tham chiếu và mã phiên bản trong `data/eplus.json`. Sau khi push thành công, runner ghi thời điểm xác nhận và SHA bằng commit thứ hai. Trang liên kết đến bản công bố gốc. Kho giữ khoảng 100 kỳ đã qua và các kỳ tương lai. Dự đoán cũ được giữ nguyên. Khi thiếu lịch, push lỗi hoặc quá giờ, có thể chỉ có bản tạm tính. Hai kỳ liên tiếp vẫn có thể cùng bộ đứng đầu.
 

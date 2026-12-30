@@ -58,7 +58,10 @@ export function expected(game, values) {
 // seeing a result. Each row uses the same targets and one set per target.
 export function benchmark(game, draws, limit = 1000) {
   const rows = Object.fromEntries(
-    ['v4', 'second', 'third', 'v3', 'flat', 'random'].map((key) => [key, empty()]),
+    ['v5', 'second', 'third', 'v4', 'v3', 'flat', 'random'].map((key) => [key, empty()]),
+  );
+  const overlap = Object.fromEntries(
+    Object.keys(rows).filter(key => key !== 'random').map(key => [key, {hits: 0, full: 0, bonus: 0}]),
   );
   let n = 0,
     skipped = 0,
@@ -73,17 +76,24 @@ export function benchmark(game, draws, limit = 1000) {
     }
     const [first, second, third] = candidates(game, target.id, history);
     const models = {
-      v4: first.picks,
+      v5: first.picks,
+      v4: predict(game, target.id, history, 'v4'),
       second: second.picks,
       third: third.picks,
       v3: predict(game, target.id, history, 'v3'),
       flat: predict(game, target.id, history, 'flat'),
     };
-    for (const [key, picks] of Object.entries(models)) add(rows[key], result(game, picks, target.values));
+    for (const [key, picks] of Object.entries(models)) {
+      add(rows[key], result(game, picks, target.values));
+      const prev = compare(game, picks, history[0].values);
+      overlap[key].hits += prev.hits;
+      overlap[key].full += Number(prev.hits === prev.count);
+      overlap[key].bonus += Number(prev.bonus);
+    }
     add(rows.random, expected(game, target.values));
     from = target.id;
     to ??= target.id;
     n++;
   }
-  return {n, from, to, skipped, rows};
+  return {n, from, to, skipped, rows, overlap};
 }

@@ -76,11 +76,12 @@ try {
     await page.waitForSelector('[data-game="' + game + '"] .matrix-grid');
     const panel = page.locator('.eplus');
     await panel.locator('.simulation .be-trigger').click();
-    assert.equal(await panel.locator('[data-model]').count(), 6);
+    assert.equal(await panel.locator('[data-model]').count(), 7);
+    assert.doesNotMatch(await panel.textContent(), /\bv\d+\b/i);
     assert.match(await panel.locator('.simulation').innerText(), /Ngẫu nhiên/);
     if (await panel.locator('.pick-switch').count()) {
       const unique=new Set();
-      for(const [index,key] of ['v4','second','third'].entries()){
+      for(const [index,key] of ['v5','second','third'].entries()){
         await panel.getByRole('radio',{name:'Top '+(index+1)}).click();
         unique.add(await panel.locator('.balls').innerText());
         assert.match(await panel.locator('.pick-reason').innerText(),/điểm/);

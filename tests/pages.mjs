@@ -29,7 +29,8 @@ export async function checkPages(browser, origin, get, catalog) {
       assert.equal($('#tip-' + game + ' small').text(), product.draws.toLocaleString('vi-VN') + ' kỳ đã lưu');
       $('a').each((_, el) => linked.add(new URL($(el).attr('href'), root).href));
       if (id==='matrix'||view==='history') {
-        assert.equal($('.simulation [data-model]').length,6);
+        assert.equal($('.simulation [data-model]').length,7);
+        assert.doesNotMatch($('.eplus').text(), /\bv\d+\b/i);
         assert.ok($('.simulation').text().includes('Ngẫu nhiên'));
       }
       if (view === 'data') {
