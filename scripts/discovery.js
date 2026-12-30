@@ -216,20 +216,10 @@ function setHead($, base, {title, description, url, markdown, graph}) {
   $('head').append('<script type="application/ld+json">' + json + '</script>');
 }
 
-const nav = (pages) =>
-  '<nav class="games" aria-label="Kho kết quả">' +
-  pages
-    .map(
-      ({slug, data: d}) =>
-        '<a href="' + slug + '.html"><i style="background:' + games[d.key][1] + '"></i>' + d.name + '</a>',
-    )
-    .join('') +
-  '</nav>';
-
 function directory(pages) {
   const cards = pages
     .map(
-      ({slug, data: d}) => `<a href="${slug}.html">
+      ({slug, data: d}) => `<a href="${slug}.html" data-product="${d.key}" data-count="${d.draws}" style="--accent:${games[d.key][1]}">
     <strong>${d.name}</strong>
     <span>#${d.lastDraw.id} · ${date(d.through)}</span><small>${format(d.draws)} kỳ đã ghi nhận</small>
   </a>`,
@@ -245,7 +235,7 @@ function directory(pages) {
   </section>`;
 }
 
-function productBody(page, pages, {header, hero, guide}) {
+function productBody(page, {header, hero, guide, nav}) {
   const {data: d, questions, size, group, ranked, recent} = page;
   const resultHTML = (text) =>
     d.key.startsWith('max') ? escape(text).replaceAll(' · ', '<br>') : escape(text);
@@ -263,7 +253,7 @@ function productBody(page, pages, {header, hero, guide}) {
     .join('');
   return `${header}
   <main class="wrap archive">
-    ${nav(pages)}
+    ${nav}
     ${hero}
     ${guide}
     <div class="archive-links"><a class="download" href="data/${d.key}.csv" download>Tải CSV · ${format(d.draws)} kỳ</a>
@@ -359,8 +349,7 @@ export async function publishDiscovery(summaries, details) {
   for (const [index, page] of pages.entries()) {
     const $ = load(template);
     $('script[type="module"]').remove();
-    $('body').addClass('archive-page').html(productBody(page, pages, archiveLayout(page.data.key)));
-    $('.games a').eq(index).attr('aria-current', 'page');
+    $('body').addClass('archive-page').html(productBody(page, archiveLayout(page.data.key)));
     setHead($, base, {
       ...page,
       url: page.data.url,

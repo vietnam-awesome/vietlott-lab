@@ -1,3 +1,5 @@
+import {GameNav} from './GameNav.jsx';
+export {GameNav};
 import {BouncyAccordion} from './beui/BouncyAccordion.jsx';
 import {Select} from './beui/Select.jsx';
 import React, {useEffect, useState} from 'react';
@@ -698,6 +700,8 @@ function PrizePanel({game, data, live, history}) {
   const payout = live.result?.payout ?? (draw.id === data.recent[0].id ? data.source.prizes : null);
   const rows = awards[game];
   const money = (value) => fmt(value) + ' ₫';
+  // Official Power and Mega tiers list shared jackpots before fixed prizes.
+  const jackpots = payout ? rows.findIndex(([, amount]) => amount != null) : 0;
   const peak = Math.max(...rows.map(([, amount]) => amount || 0));
   return (
     <BouncyAccordion
@@ -711,45 +715,38 @@ function PrizePanel({game, data, live, history}) {
               <span className="prize-title">
                 <Trophy size={18} /> Giải thưởng <small>Kỳ #{draw.id}</small>
               </span>
-              <span className="prize-value">
-                <span>
-                  {payout
-                    ? 'Tổng trước thuế (ước tính)'
-                    : rows[0].length === 1
-                      ? 'Giải cố định cao nhất'
-                      : 'Cao nhất mỗi lượt'}
+              {jackpots > 0 ? (
+                rows.slice(0, jackpots).map(([name], i) => (
+                  <span className="prize-pot" key={name}>
+                    <span>{name} <small>{fmt(payout.counts[i])} lượt trúng</small></span>
+                    <strong>{money(payout.amounts[i])}</strong>
+                  </span>
+                ))
+              ) : (
+                <span className="prize-value">
+                  <span>{rows[0].length === 1 ? 'Giải cố định cao nhất' : 'Cao nhất mỗi lượt'}</span>
+                  <strong>{money(peak * 1000)}</strong>
                 </span>
-                <strong>{money(payout ? payout.gross_vnd : peak * 1000)}</strong>
-              </span>
-              {payout &&
-                rows.map(
-                  ([name, amount], i) =>
-                    !amount && (
-                      <span className="prize-pot" key={name}>
-                        {name}
-                        <b>{money(payout.amounts[i])}</b>
-                      </span>
-                    ),
-                )}
+              )}
             </>
           ),
           description: (
             <>
               <p>
                 {payout
-                  ? 'Jackpot là quỹ chung, chỉ cộng một lần khi có lượt trúng. Các giải khác tính theo từng lượt.'
-                  : 'Mức tham khảo cho 10.000 ₫ mỗi lượt. Chưa đủ dữ liệu để tính tổng tiền trúng kỳ này.'}
+                  ? 'Giá trị Jackpot là quỹ chung. Các giải bên dưới tính theo từng lượt trúng.'
+                  : 'Mức thưởng tham khảo cho mỗi lượt chơi 10.000 ₫.'}
                 {game === 'keno' && ' Bảng cơ bản. Bậc 8–10 có giới hạn trả thưởng theo kỳ.'}
               </p>
               <dl>
-                {rows.map(([label, amount], i) => (
+                {rows.slice(jackpots).map(([label, amount], i) => (
                   <div key={label}>
                     <dt>
                       {label}
-                      {payout && <small>{fmt(payout.counts[i])} lượt trúng</small>}
+                      {payout && <small>{fmt(payout.counts[i + jackpots])} lượt trúng</small>}
                     </dt>
                     <dd>
-                      {payout ? money(payout.amounts[i]) : amount ? money(amount * 1000) : 'Thay đổi theo kỳ'}
+                      {payout ? money(payout.amounts[i + jackpots]) : amount ? money(amount * 1000) : 'Thay đổi theo kỳ'}
                     </dd>
                   </div>
                 ))}
@@ -943,8 +940,8 @@ function Dashboard({heading, game, data, view, section, auto, setAuto, refresh})
   );
 }
 
-async function loadSummary(game, signal) {
-  const res = await fetch('data/' + game + '.json', {signal});
+async function loadSummary(game, signal, retry) {
+  const res = await fetch('data/' + game + '.json', {signal, cache: retry ? 'reload' : 'default'});
   if (!res.ok) throw Error(res.statusText);
   const summary = await res.json();
   if (!summary.recent?.length || !summary.series?.length || !summary.windows?.length || !summary.source)
@@ -973,27 +970,28 @@ function waitForRetry(delay, signal) {
 }
 
 async function connectSummary(game, signal, onFailure) {
-  let delay = 5000;
+  const initialDelay = 750;
+  let delay = initialDelay;
   while (!signal.aborted) {
     const request = new AbortController();
     const stop = () => request.abort();
     const timer = setTimeout(stop, 15000);
     signal.addEventListener('abort', stop, {once: true});
     try {
-      return await loadSummary(game, request.signal);
+      return await loadSummary(game, request.signal, delay > initialDelay);
     } catch {
       if (signal.aborted) return;
-      onFailure();
+      if (delay > initialDelay || navigator.onLine === false) onFailure();
     } finally {
       clearTimeout(timer);
       signal.removeEventListener('abort', stop);
     }
     await waitForRetry(delay, signal);
-    delay = Math.min(60000, delay * 2);
+    delay = Math.min(60000, Math.max(5000, delay * 2));
   }
 }
 
-export function App({snapshot}) {
+export function App({snapshot, counts}) {
   const [page, navigate] = useState(() => snapshot?.page ?? currentPage());
   const {game, view, section} = page ?? routeFor('power655', 'analysis');
   const [auto, setAuto] = useState(true);
@@ -1016,18 +1014,7 @@ export function App({snapshot}) {
     <>
       <Header game={game} view={view} />
       <main className="wrap">
-        <div className="games">
-          {Object.entries(games).map(([id, [label, color]]) => (
-            <a
-              href={routeFor(id, view, section).path}
-              aria-current={game === id ? 'true' : undefined}
-              key={id}
-            >
-              <i style={{background: color}} />
-              {label}
-            </a>
-          ))}
-        </div>
+        <GameNav game={game} view={view} section={section} counts={counts} />
         {data ? (
           <Dashboard
             heading={page?.heading}
@@ -1042,8 +1029,10 @@ export function App({snapshot}) {
           />
         ) : failure === game ? (
           <p className="panel unavailable" role="alert">
-            Chưa tải được dữ liệu. Trang sẽ tự thử lại.{' '}
+            Chưa tải được dữ liệu {games[game][0]}. Trang sẽ tự thử lại.{' '}
             <button onClick={() => retry((n) => n + 1)}>Thử lại</button>
+            {' · '}
+            <a href={games[game][2] + '.html'}>Xem bản lưu</a>
           </p>
         ) : (
           <Skeleton view={view} />
@@ -1086,7 +1075,12 @@ async function startApp() {
     }
   }
   document.getElementById('page-footer').replaceChildren();
-  createRoot(root).render(<App />);
+  const counts = Object.fromEntries(
+    Array.from(document.querySelectorAll('#directory [data-product]'), ({dataset}) => [
+      dataset.product, Number(dataset.count),
+    ]),
+  );
+  createRoot(root).render(<App counts={counts} />);
 }
 
 if (!import.meta.env.SSR) startApp();

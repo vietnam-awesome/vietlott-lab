@@ -99,7 +99,19 @@ try {
     const prizes = page.locator('.prize-panel');
     await prizes.locator('.be-trigger').click();
     const expectedRows = {power655:5, mega645:4, lotto535:7, keno:39, bingo18:17, max3d:4, max3dpro:8};
-    assert.equal(await prizes.locator('dd').count(), expectedRows[game]);
+    assert.equal(await prizes.locator('.prize-pot, dd').count(), expectedRows[game]);
+    assert.doesNotMatch(await prizes.innerText(), /trước thuế|tổng tiền trúng/i);
+    if (game === 'power655' || game === 'mega645') {
+      const {source} = await (await fetch(origin + '/data/' + game + '.json')).json();
+      if (source.prizes) {
+        const {amounts, counts} = source.prizes;
+        assert.equal(await prizes.locator('.prize-pot').count(), game === 'power655' ? 2 : 1);
+        assert.deepEqual(await prizes.locator('.prize-pot strong, dd').allTextContents(),
+          amounts.map(n => n.toLocaleString('vi-VN') + ' ₫'));
+        assert.deepEqual(await prizes.locator('.prize-pot small, dt small').allTextContents(),
+          counts.map(n => n.toLocaleString('vi-VN') + ' lượt trúng'));
+      }
+    }
     assert.match(await prizes.locator('dl').innerText(), /₫/);
     assert.doesNotMatch(await prizes.innerText(), /undefined|NaN/);
     await prizes.locator('.be-trigger').click();

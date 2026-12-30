@@ -39,3 +39,14 @@ export function drawTime(at) {
   const iso = new Date(at + offset).toISOString();
   return iso.slice(11,16) + ' ngày ' + iso.slice(8,10) + '/' + iso.slice(5,7);
 }
+
+export function drawFrequency(game) {
+  const plan = fast[game];
+  if (plan) {
+    const draws = Math.floor((plan.last - plan.first) / plan.step) + 1;
+    return plan.step + ' phút/kỳ · ' + draws + ' kỳ/ngày';
+  }
+  if (game === 'lotto535') return '13:00 và 21:00 · 2 kỳ/ngày';
+  const days = [...weekdays[game]].sort((a,b) => (a || 7) - (b || 7));
+  return '18:00 · ' + days.map(day => day ? 'T' + (day + 1) : 'CN').join(', ') + ' · ' + days.length + ' kỳ/tuần';
+}

@@ -16,7 +16,8 @@ export async function renderPages(template, base, summaries, details, setHead, d
       rollupOptions: {output: {entryFileNames: 'app.mjs'}},
     },
   });
-  const {App, Header, ResultHero, GameNotes} = await import('../node_modules/.vite/vietlott-ssr/app.mjs');
+  const {App, Header, ResultHero, GameNotes, GameNav} = await import('../node_modules/.vite/vietlott-ssr/app.mjs');
+  const counts = Object.fromEntries(Object.entries(summaries).map(([id, d]) => [id, d.windows.at(-1).size]));
   for (const page of routes) {
     const {game, path} = page;
     const data = {...summaries[game], insights: details[game]};
@@ -24,7 +25,7 @@ export async function renderPages(template, base, summaries, details, setHead, d
     // Vite outputs relative asset URLs. The base also scopes downloads and links to a Pages subdirectory.
     $('head').prepend('<base href="../../">');
     setHead($, base, pageMeta(page, base, data));
-    $('#root').html(renderToStaticMarkup(createElement(App, {snapshot: {page, data}})));
+    $('#root').html(renderToStaticMarkup(createElement(App, {snapshot: {page, data}, counts})));
     $('body > noscript').remove();
     $('#root .update-buttons, #root input[type=search]').remove();
     $('#root main button, #root select').attr('disabled', '');
@@ -40,6 +41,7 @@ export async function renderPages(template, base, summaries, details, setHead, d
     const official = source.official;
     const status = official ? 'Vietlott' : source.pair ? 'Đã khớp giải đặc biệt' : 'Nguồn dự phòng';
     return {
+      nav: renderToStaticMarkup(createElement(GameNav, {game, counts})),
       guide: renderToStaticMarkup(createElement(GameNotes, {game, data: summaries[game]})),
       header: renderToStaticMarkup(createElement(Header, {game})),
       hero: renderToStaticMarkup(createElement(ResultHero, {
