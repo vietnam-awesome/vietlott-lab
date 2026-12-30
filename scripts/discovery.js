@@ -1,4 +1,4 @@
-import {bingo, guides} from '../src/game-rules.js';
+import {bingo} from '../src/game-rules.js';
 import {readFile, writeFile} from 'node:fs/promises';
 import {load} from 'cheerio';
 import {games, repo} from '../src/catalog.js';
@@ -245,7 +245,7 @@ function directory(pages) {
   </section>`;
 }
 
-function productBody(page, pages, {header, hero}) {
+function productBody(page, pages, {header, hero, guide}) {
   const {data: d, questions, size, group, ranked, recent} = page;
   const resultHTML = (text) =>
     d.key.startsWith('max') ? escape(text).replaceAll(' · ', '<br>') : escape(text);
@@ -265,9 +265,7 @@ function productBody(page, pages, {header, hero}) {
   <main class="wrap archive">
     ${nav(pages)}
     ${hero}
-    <details class="play-guide"><summary>Cách chơi ${escape(d.name)}</summary>
-      ${guides[d.key].map(line => '<p>' + escape(line) + '</p>').join('')}
-    </details>
+    ${guide}
     <div class="archive-links"><a class="download" href="data/${d.key}.csv" download>Tải CSV · ${format(d.draws)} kỳ</a>
       <a href="data/${d.key}.json">Thống kê JSON</a><a href="data/insights-${d.key}.json">Phân tích JSON</a>
       <a href="${page.slug}.md">Markdown</a>

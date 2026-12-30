@@ -1,3 +1,4 @@
+import {ChartNoAxesColumn} from 'lucide-react';
 import React from 'react';
 import './benchmark.css';
 
@@ -33,23 +34,26 @@ export function Explanation({game, choice}) {
   );
 }
 
-export function Benchmark({game, report, unit, rank}) {
-  if (!report?.n) return null;
+export function benchmarkItem({game, report, unit, rank}) {
   const {n, from, to, skipped, rows} = report;
   const active = ['v4', 'second', 'third'][rank];
   const difference = (rate(rows[active]) - rate(rows.random)) * 100;
   const delta = difference.toLocaleString('vi-VN', {signDisplay: 'exceptZero', maximumFractionDigits: 2});
   const bingo = game === 'bingo18';
   const bonus = game === 'power655' || game === 'lotto535';
-  return (
-    <div className="simulation">
-      <details>
-        <summary>
-          Mô phỏng {n.toLocaleString('vi-VN')} kỳ{' '}
-          <span>
-            Top {rank + 1} · {percent(rate(rows[active]))}
-          </span>
-        </summary>
+  return {
+    id: 'simulation',
+    icon: <ChartNoAxesColumn size={18} />,
+    title: (
+      <>
+        Mô phỏng {n.toLocaleString('vi-VN')} kỳ{' '}
+        <span>
+          Top {rank + 1} · {percent(rate(rows[active]))}
+        </span>
+      </>
+    ),
+    description: (
+      <>
         <div className="benchmark-intro">
           Từ #{from} đến #{to} · Mỗi dự đoán dùng 30 kỳ liền trước.
           {skipped > 0 && ' Bỏ qua ' + skipped + ' kỳ thiếu dữ liệu đầu vào.'} Điểm công bố thực tế được tính
@@ -100,7 +104,7 @@ export function Benchmark({game, report, unit, rank}) {
           v3 ưu tiên 10 kỳ gần nhất với trọng số 60% và 30 kỳ với 40%. Tần suất 30 kỳ cho mọi kỳ trọng số bằng
           nhau. Chênh lệch trong quá khứ có thể do ngẫu nhiên.
         </small>
-      </details>
-    </div>
-  );
+      </>
+    ),
+  };
 }

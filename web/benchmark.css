@@ -38,13 +38,17 @@
   border-radius: 6px;
   padding: 3px 7px;
 }
-.eplus .simulation details {
-  margin: 0;
+.simulation .be-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  flex-wrap: wrap;
 }
-.eplus .simulation summary span {
-  font-weight: 500;
-  margin-left: auto;
+.simulation .be-title span {
+  font-size: 12px;
   color: var(--muted);
+  font-weight: 500;
 }
 .benchmark-intro,
 .simulation small {

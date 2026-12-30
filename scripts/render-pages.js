@@ -16,7 +16,7 @@ export async function renderPages(template, base, summaries, details, setHead, d
       rollupOptions: {output: {entryFileNames: 'app.mjs'}},
     },
   });
-  const {App, Header, ResultHero} = await import('../node_modules/.vite/vietlott-ssr/app.mjs');
+  const {App, Header, ResultHero, GameNotes} = await import('../node_modules/.vite/vietlott-ssr/app.mjs');
   for (const page of routes) {
     const {game, path} = page;
     const data = {...summaries[game], insights: details[game]};
@@ -40,6 +40,7 @@ export async function renderPages(template, base, summaries, details, setHead, d
     const official = source.official;
     const status = official ? 'Vietlott' : source.pair ? 'Đã khớp giải đặc biệt' : 'Nguồn dự phòng';
     return {
+      guide: renderToStaticMarkup(createElement(GameNotes, {game, data: summaries[game]})),
       header: renderToStaticMarkup(createElement(Header, {game})),
       hero: renderToStaticMarkup(createElement(ResultHero, {
         game, latest: recent[0], official, status, archive: true, heading: 'Kết quả ' + catalog[game][0],

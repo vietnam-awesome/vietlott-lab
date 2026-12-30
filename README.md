@@ -208,6 +208,8 @@ Workflow Research trên main đọc lịch sau khi kiểm tra. Khi còn hơn m�
 
 ## Giao diện và xem trước
 
+Các mục đóng mở dùng [Bouncy Accordion của beUI](https://beui.dev/components/motion/bouncy-accordion), chuyển sang [JSX](web/beui/BouncyAccordion.jsx). Mỗi nhóm mở một mục, dùng Enter hoặc phím cách để đóng mở. Giải thưởng có thể xem cùng với nội dung ePlus. Hiệu ứng tuân theo tùy chọn giảm chuyển động của thiết bị. Trang HTML tĩnh dùng `details` và `summary` để vẫn xem được nội dung khi tắt JavaScript.
+
 Công tắc **Chế độ tối** dùng Switch và [màu giao diện beUI](https://beui.dev/docs/theme). Lần đầu web theo hệ thống, sau đó lưu lựa chọn trên trình duyệt. Áp dụng cả khi mở trực tiếp trang kết quả.
 
 Sau khi workflow Pages and PR previews có trên main, mỗi PR nội bộ qua Research có bản xem tại `https://vietlott.eplus.dev/pr-preview/pr-<số PR>/`. Sau khi Pages triển khai thành công, github-actions[bot] đăng một bình luận chứa đường dẫn và mã commit trên PR. Mỗi lần triển khai mới cập nhật bình luận đó. Khi đóng hoặc merge, workflow xóa bình luận preview của bot. Bản xem trước dùng artifact CI còn hạn (30 ngày). Fork chỉ có artifact. Khi merge hoặc đóng PR nội bộ, Research xóa hai nhóm artifact theo số PR. Lần triển khai tiếp theo dựng lại thư mục từ các PR còn mở và bỏ bản cũ. Có thể chạy Pages and PR previews thủ công trên main để đồng bộ lại. Các bản xem trước dùng chung tên miền với trang chính, chỉ cấp quyền tạo nhánh nội bộ cho người tin cậy.

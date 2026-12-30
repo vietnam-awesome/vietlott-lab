@@ -1,3 +1,4 @@
+import {BouncyAccordion} from './beui/BouncyAccordion.jsx';
 import {Select} from './beui/Select.jsx';
 import React, {useEffect, useState} from 'react';
 import {createPortal} from 'react-dom';
@@ -11,7 +12,11 @@ import {
   CircleCheck,
   Grid2X2,
   Trophy,
-  ChevronDown,
+  BookOpen,
+  Calculator,
+  ListChecks,
+  FlaskConical,
+  CircleHelp,
   Sparkles,
   CalendarDays,
   Clock3,
@@ -28,7 +33,7 @@ import {mergeRecent} from './live.js';
 import {useUpdates, Updates, Skeleton} from './Updates.jsx';
 import {Insights, loadInsights} from './Insights.jsx';
 import {Switch, Tabs} from './beui/Controls.jsx';
-import {Benchmark, Explanation} from './Benchmark.jsx';
+import {benchmarkItem, Explanation} from './Benchmark.jsx';
 import {bingoOverlap, compare, forecastFor, scored} from '../src/eplus.mjs';
 import {rank, gapBand} from '../statistics.mjs';
 import {bingo, guides} from '../src/game-rules.js';
@@ -166,27 +171,33 @@ function Overview({game, data, live, heading}) {
   );
 }
 
-function GameNotes({game, data, live}) {
-  const latest = live.result?.recent[0] ?? data.recent[0];
+export function GameNotes({game, data, live}) {
+  const latest = live?.result?.recent[0] ?? data.recent[0];
   const count = data.windows.at(-1).size;
+  const items = [
+    {
+      id: 'play-guide',
+      title: 'Cách chơi ' + games[game][0],
+      icon: <BookOpen size={18} />,
+      description: guides[game].map((line) => <p key={line}>{line}</p>),
+    },
+  ];
+  if (live && data.missing > 0)
+    items.push({
+      id: 'coverage',
+      title: 'Dữ liệu thiếu ' + fmt(data.missing) + ' kỳ',
+      icon: <CircleHelp size={18} />,
+      description: <p>Thống kê dựa trên {fmt(count)} kỳ đã lưu. Không tính các kỳ thiếu kết quả.</p>,
+    });
   return (
     <div className="game-notes">
-      <details key={game} className="play-guide">
-        <summary>Cách chơi {games[game][0]}</summary>
-        {guides[game].map(line => <p key={line}>{line}</p>)}
-      </details>
       {latest.id !== data.recent[0].id && (
         <p className="note cutoff">
           <Info size={16} />
           Thống kê và CSV đến kỳ #{data.recent[0].id}.
         </p>
       )}
-      {data.missing > 0 && (
-        <details className="coverage">
-          <summary>Dữ liệu thiếu {fmt(data.missing)} kỳ</summary>
-          <p>Thống kê dựa trên {fmt(count)} kỳ đã lưu. Không tính các kỳ thiếu kết quả.</p>
-        </details>
-      )}
+      <BouncyAccordion items={items} />
     </div>
   );
 }
@@ -420,19 +431,30 @@ function Research({test}) {
   const decimal = (n) => n.toFixed(3).replace('.', ',');
   const average = (hits) => decimal(hits.reduce((s, n, i) => s + n * i, 0) / test.trials);
   return (
-    <details className="panel">
-      <summary>Kiểm chứng chiến lược chọn số theo tần suất</summary>
-      <p>
-        Chọn 6 số từ {test.lookback} kỳ trước mỗi lần quay và so với 6 số chính. Trung bình trong{' '}
-        {fmt(test.trials)} kỳ kiểm tra từ {date(test.start)}, nhóm xuất hiện nhiều trùng{' '}
-        {average(test.hits.hot)} số, nhóm ít xuất hiện trùng {average(test.hits.cold)} số.
-      </p>
-      <p>
-        Kỳ vọng ngẫu nhiên là {decimal(test.random)}. Dải tham chiếu 95% cho trung bình là{' '}
-        {decimal(test.random - test.margin95)} – {decimal(test.random + test.margin95)}.
-      </p>
-      <a href="data/report.json">Xem báo cáo JSON</a>
-    </details>
+    <BouncyAccordion
+      className="research"
+      items={[
+        {
+          id: 'research-strategy',
+          title: 'Kiểm chứng chiến lược chọn số theo tần suất',
+          icon: <FlaskConical size={18} />,
+          description: (
+            <>
+              <p>
+                Chọn 6 số từ {test.lookback} kỳ trước mỗi lần quay và so với 6 số chính. Trung bình trong{' '}
+                {fmt(test.trials)} kỳ kiểm tra từ {date(test.start)}, nhóm xuất hiện nhiều trùng{' '}
+                {average(test.hits.hot)} số, nhóm ít xuất hiện trùng {average(test.hits.cold)} số.
+              </p>
+              <p>
+                Kỳ vọng ngẫu nhiên là {decimal(test.random)}. Dải tham chiếu 95% cho trung bình là{' '}
+                {decimal(test.random - test.margin95)} – {decimal(test.random + test.margin95)}.
+              </p>
+              <a href="data/report.json">Xem báo cáo JSON</a>
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -443,30 +465,174 @@ function Forecast({game, recent, ledger, next, stale, report}) {
   const picks = rank && choice ? choice.picks : forecast?.picks;
   const rows = scored(game, recent, ledger);
   function proof(row) {
-    return <a href={repo + '/blob/' + row.commit + '/data/eplus.json'}>
-      Công bố lúc {new Date(row.published).toLocaleString('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh'})} (VN)
-    </a>;
+    return (
+      <a href={repo + '/blob/' + row.commit + '/data/eplus.json'}>
+        Công bố lúc {new Date(row.published).toLocaleString('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh'})} (VN)
+      </a>
+    );
   }
   const hits = rows.reduce((sum, row) => sum + row.hits, 0);
   const total = rows.reduce((sum, row) => sum + row.count, 0);
   const overlap = game === 'bingo18' && forecast && bingoOverlap(picks, recent[0]);
   const extra = rows[0]?.bonus != null;
-  const unit = game === 'max3dpro' ? 'vị trí' : game.startsWith('max') ? 'bộ ba đặc biệt' : game === 'bingo18' ? 'mặt' : 'số chính';
+  const unit =
+    game === 'max3dpro'
+      ? 'vị trí'
+      : game.startsWith('max')
+        ? 'bộ ba đặc biệt'
+        : game === 'bingo18'
+          ? 'mặt'
+          : 'số chính';
   function numbers(values) {
     if (game === 'bingo18') {
       const {total, group} = bingo(values);
       return values.join(' + ') + ' = ' + total + ' · ' + group;
     }
-    const hasBonus = game==='power655'||game==='lotto535';
-    const main = game.startsWith('max') ? values.slice(0,2) : hasBonus ? values.slice(0,-1) : values;
-    return main.map(v => pad(v, game.startsWith('max') ? 3 : game === 'bingo18' ? 1 : 2)).join(' ')
-      + (hasBonus ? ' + ' + pad(values.at(-1)) : '');
+    const hasBonus = game === 'power655' || game === 'lotto535';
+    const main = game.startsWith('max') ? values.slice(0, 2) : hasBonus ? values.slice(0, -1) : values;
+    return (
+      main.map((v) => pad(v, game.startsWith('max') ? 3 : game === 'bingo18' ? 1 : 2)).join(' ') +
+      (hasBonus ? ' + ' + pad(values.at(-1)) : '')
+    );
   }
+  const items = [
+    {
+      id: 'method',
+      title: 'Công thức ePlus',
+      icon: <Calculator size={18} />,
+      description: (
+        <>
+          {forecast?.alternatives && (
+            <div className="other-picks">
+              <strong>Cùng dữ liệu đầu vào · Kỳ #{forecast.id}</strong>
+              <div>
+                v3 · 10 / 30 <b>{numbers(forecast.alternatives.v3)}</b>
+              </div>
+              <div>
+                Tần suất 30 kỳ <b>{numbers(forecast.alternatives.flat)}</b>
+              </div>
+            </div>
+          )}
+          {!forecast?.schedule && (
+            <p>Mã dự đoán là mã kế tiếp trong dữ liệu hiện có. Lịch dự kiến chưa xác nhận mã kỳ.</p>
+          )}
+          <p>Chỉ chấm dự đoán đã công bố trước giờ quay. Tần suất cũ không làm tăng xác suất trúng.</p>
+          {forecast?.top ? (
+            <p>
+              ePlus v4 tính trên 30 kỳ. Kỳ gần nhất có trọng số 1, sau mỗi 5 kỳ trọng số giảm một nửa. Điểm bộ
+              số bằng tổng trọng số các lần xuất hiện của từng giá trị chính được chọn. Điểm dùng để xếp hạng
+              và không biểu thị xác suất.
+            </p>
+          ) : (
+            <p>
+              Bản công bố cũ giữ nguyên bộ số đã lưu. v3 dùng 60% tần suất trong 10 kỳ và 40% trong 30 kỳ.
+            </p>
+          )}
+          <p>
+            {game === 'bingo18'
+              ? 'Xếp hạng cả bộ ba, giữ số lặp và bỏ qua thứ tự.'
+              : game === 'max3dpro'
+                ? 'Xếp hạng riêng từng vị trí của cặp Đặc biệt.'
+                : 'Chọn các số có điểm cao nhất.'}{' '}
+            Nếu bằng điểm, ưu tiên số xuất hiện gần hơn rồi đến số nhỏ hơn. Số đặc biệt tính riêng. Keno và
+            Bingo18 tính lại sau mỗi kết quả mới. Bộ số có thể trùng kỳ trước.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'scores',
+      icon: <ListChecks size={18} />,
+      title: rows.length ? (
+        <>
+          Đối chiếu {rows.length} kỳ (
+          {((100 * hits) / total).toLocaleString('vi-VN', {maximumFractionDigits: 2})}%
+          {game === 'bingo18' && ' mặt trùng'})
+        </>
+      ) : (
+        'Đối chiếu'
+      ),
+      description: rows.length ? (
+        <>
+          <p>
+            Chỉ tính lựa chọn chính (Top 1 với v4) và bộ đã công bố của phiên bản cũ. Trùng {hits}/{total}{' '}
+            {unit} trên {rows.length} kỳ đủ điều kiện trong {Math.min(30, recent.length)} kỳ gần nhất.
+          </p>
+          {extra && (
+            <p>
+              Số đặc biệt trùng {rows.filter((r) => r.bonus).length}/{rows.length} kỳ.
+            </p>
+          )}
+          {game === 'bingo18' && (
+            <p>
+              Đúng cả bộ ba {rows.filter((r) => r.hits === 3).length}/{rows.length} kỳ · Đúng tổng{' '}
+              {rows.filter((r) => r.sameTotal).length}/{rows.length} kỳ · Đúng nhóm{' '}
+              {rows.filter((r) => r.sameGroup).length}/{rows.length} kỳ
+            </p>
+          )}
+          <p>
+            Kỳ chỉ có ngày quay cần bản ghi từ trước ngày đó.{' '}
+            {game === 'max3dpro'
+              ? 'Đối chiếu từng bộ theo đúng vị trí.'
+              : 'Mỗi số chỉ được ghép một lần, không xét thứ tự.'}{' '}
+            Tỷ lệ trên tính theo số phần tử trùng, không phải tỷ lệ trúng giải.
+          </p>
+          {rows.map((row) => (
+            <article key={row.id}>
+              <strong>
+                #{row.id} · Trùng {row.hits}/{row.count} {unit}
+                {game === 'bingo18' && (row.hits === 3 ? ' · Đúng cả bộ ba' : ' · Khác bộ ba')}
+                {game === 'bingo18' && (row.sameTotal ? ' · Đúng tổng' : ' · Lệch tổng')}
+                {game === 'bingo18' && (row.sameGroup ? ' · Đúng nhóm' : ' · Lệch nhóm')}
+                {row.reversed && ' · Đảo thứ tự'}
+                {row.jackpot2 && ' · 5 số chính + số đặc biệt trong 6 số chọn'}
+                {extra && (row.bonus ? ' · Trùng số đặc biệt' : ' · Lệch số đặc biệt')}
+              </strong>
+              <div>
+                {row.top ? 'v4 · Top 1' : 'ePlus'} <b>{numbers(row.picks)}</b>
+              </div>
+              {row.top?.slice(1).map(({picks}, i) => {
+                const check = compare(game, picks, row.values);
+                return (
+                  <div key={i}>
+                    Top {i + 2} <b>{numbers(picks)}</b> · {check.hits}/{check.count} {unit}
+                    {check.bonus != null && (check.bonus ? ' · Trùng ĐB' : ' · Lệch ĐB')}
+                    {game === 'bingo18' && (check.sameTotal ? ' · Đúng tổng' : ' · Lệch tổng')}
+                  </div>
+                );
+              })}
+              {row.alternatives &&
+                Object.entries(row.alternatives).map(([key, values]) => {
+                  const check = compare(game, values, row.values);
+                  return (
+                    <div key={key}>
+                      {key === 'v3' ? 'v3' : 'Tần suất 30 kỳ'} <b>{numbers(values)}</b> · {check.hits}/
+                      {check.count} {unit}
+                    </div>
+                  );
+                })}
+              <div>
+                Thực tế <b>{numbers(row.values)}</b>
+              </div>
+              {proof(row)}
+            </article>
+          ))}
+        </>
+      ) : (
+        <p>Chưa có kỳ đủ điều kiện đối chiếu. Chỉ tính bộ số đã chốt trước giờ quay.</p>
+      ),
+    },
+  ];
+  if (report?.n) items.push(benchmarkItem({game, report, unit, rank: choice ? rank : 0}));
   return (
     <section className="panel eplus">
       <div className="forecast-overview">
         <div className="forecast-heading">
-          <h2><Sparkles size={17} />Dự đoán ePlus{forecast?.top && ' v4'}{forecast && <span>Kỳ tiếp theo #{forecast.id}</span>}</h2>
+          <h2>
+            <Sparkles size={17} />
+            Dự đoán ePlus{forecast?.top && ' v4'}
+            {forecast && <span>Kỳ tiếp theo #{forecast.id}</span>}
+          </h2>
           {forecast && (
             <div className="forecast-meta">
               <span>{forecast.record ? proof(forecast.record) : 'Tạm tính'}</span>
@@ -479,66 +645,24 @@ function Forecast({game, recent, ledger, next, stale, report}) {
         {forecast ? (
           <div className="forecast-numbers">
             {game === 'keno' && forecast.picks.length !== 10 && <small>Bản cũ · 20 số</small>}
-            {choice && <div className="pick-switch">
-              <Tabs label="Xếp hạng dự đoán" items={['Top 1','Top 2','Top 3']} value={rank} onChange={setRank} />
-            </div>}
+            {choice && (
+              <div className="pick-switch">
+                <Tabs
+                  label="Xếp hạng dự đoán"
+                  items={['Top 1', 'Top 2', 'Top 3']}
+                  value={rank}
+                  onChange={setRank}
+                />
+              </div>
+            )}
             <Results game={game} values={picks} />
             {choice && <Explanation game={game} choice={choice} />}
           </div>
-        ) : <p>Cần đủ 30 kỳ để tính bộ số.</p>}
+        ) : (
+          <p>Cần đủ 30 kỳ để tính bộ số.</p>
+        )}
       </div>
-      <details className="method">
-        <summary>Công thức ePlus</summary>
-        {forecast?.alternatives && <div className="other-picks">
-          <strong>Cùng dữ liệu đầu vào · Kỳ #{forecast.id}</strong>
-          <div>v3 · 10 / 30 <b>{numbers(forecast.alternatives.v3)}</b></div>
-          <div>Tần suất 30 kỳ <b>{numbers(forecast.alternatives.flat)}</b></div>
-        </div>}
-        {!forecast?.schedule && <p>Mã dự đoán là mã kế tiếp trong dữ liệu hiện có. Lịch dự kiến chưa xác nhận mã kỳ.</p>}
-        <p>Chỉ chấm dự đoán đã công bố trước giờ quay. Tần suất cũ không làm tăng xác suất trúng.</p>
-        {forecast?.top ? <p>ePlus v4 tính trên 30 kỳ. Kỳ gần nhất có trọng số 1, sau mỗi 5 kỳ trọng số giảm một nửa. Điểm bộ số bằng tổng trọng số các lần xuất hiện của từng giá trị chính được chọn. Điểm dùng để xếp hạng và không biểu thị xác suất.</p> :
-          <p>Bản công bố cũ giữ nguyên bộ số đã lưu. v3 dùng 60% tần suất trong 10 kỳ và 40% trong 30 kỳ.</p>}
-        <p>{game === 'bingo18' ? 'Xếp hạng cả bộ ba, giữ số lặp và bỏ qua thứ tự.' :
-            game === 'max3dpro' ? 'Xếp hạng riêng từng vị trí của cặp Đặc biệt.' : 'Chọn các số có điểm cao nhất.'} Nếu bằng điểm, ưu tiên số xuất hiện gần hơn rồi đến số nhỏ hơn.
-          Số đặc biệt tính riêng. Keno và Bingo18 tính lại sau mỗi kết quả mới. Bộ số có thể trùng kỳ trước.</p>
-      </details>
-      {!rows.length ? <details className="empty-scores"><summary>Đối chiếu</summary>
-        <p>Chưa có kỳ đủ điều kiện đối chiếu. Chỉ tính bộ số đã chốt trước giờ quay.</p>
-      </details> : <details className="scores">
-        <summary>
-          Đối chiếu {rows.length} kỳ ({(100 * hits / total).toLocaleString('vi-VN', {maximumFractionDigits: 2})}%{game === 'bingo18' && ' mặt trùng'})
-        </summary>
-        <p>Chỉ tính lựa chọn chính (Top 1 với v4) và bộ đã công bố của phiên bản cũ. Trùng {hits}/{total} {unit} trên {rows.length} kỳ đủ điều kiện trong {Math.min(30, recent.length)} kỳ gần nhất.</p>
-        {extra && <p>Số đặc biệt trùng {rows.filter(r => r.bonus).length}/{rows.length} kỳ.</p>}
-        {game === 'bingo18' && <p>Đúng cả bộ ba {rows.filter(r => r.hits === 3).length}/{rows.length} kỳ · Đúng tổng {rows.filter(r => r.sameTotal).length}/{rows.length} kỳ · Đúng nhóm {rows.filter(r => r.sameGroup).length}/{rows.length} kỳ</p>}
-        <p>Kỳ chỉ có ngày quay cần bản ghi từ trước ngày đó. {game === 'max3dpro' ? 'Đối chiếu từng bộ theo đúng vị trí.' : 'Mỗi số chỉ được ghép một lần, không xét thứ tự.'} Tỷ lệ trên tính theo số phần tử trùng, không phải tỷ lệ trúng giải.</p>
-        {rows.map(row => (
-          <article key={row.id}>
-            <strong>#{row.id} · Trùng {row.hits}/{row.count} {unit}
-              {game === 'bingo18' && (row.hits === 3 ? ' · Đúng cả bộ ba' : ' · Khác bộ ba')}
-              {game === 'bingo18' && (row.sameTotal ? ' · Đúng tổng' : ' · Lệch tổng')}
-              {game === 'bingo18' && (row.sameGroup ? ' · Đúng nhóm' : ' · Lệch nhóm')}
-              {row.reversed && ' · Đảo thứ tự'}
-              {row.jackpot2 && ' · 5 số chính + số đặc biệt trong 6 số chọn'}
-              {extra && (row.bonus ? ' · Trùng số đặc biệt' : ' · Lệch số đặc biệt')}</strong>
-            <div>{row.top ? 'v4 · Top 1' : 'ePlus'} <b>{numbers(row.picks)}</b></div>
-            {row.top?.slice(1).map(({picks}, i) => {
-              const check = compare(game,picks,row.values);
-              return <div key={i}>Top {i + 2} <b>{numbers(picks)}</b> · {check.hits}/{check.count} {unit}
-                {check.bonus != null && (check.bonus ? ' · Trùng ĐB' : ' · Lệch ĐB')}
-                {game === 'bingo18' && (check.sameTotal ? ' · Đúng tổng' : ' · Lệch tổng')}
-              </div>;
-            })}
-            {row.alternatives && Object.entries(row.alternatives).map(([key,values]) => {
-              const check = compare(game,values,row.values);
-              return <div key={key}>{key === 'v3' ? 'v3' : 'Tần suất 30 kỳ'} <b>{numbers(values)}</b> · {check.hits}/{check.count} {unit}</div>;
-            })}
-            <div>Thực tế <b>{numbers(row.values)}</b></div>
-            {proof(row)}
-          </article>
-        ))}
-      </details>}
-      <Benchmark game={game} report={report} unit={unit} rank={choice ? rank : 0} />
+      <BouncyAccordion className="forecast-sections" items={items} />
     </section>
   );
 }
@@ -573,35 +697,68 @@ function PrizePanel({game, data, live, history}) {
   const draw = live.result?.recent?.[0] ?? data.recent[0];
   const payout = live.result?.payout ?? (draw.id === data.recent[0].id ? data.source.prizes : null);
   const rows = awards[game];
-  const money = value => fmt(value) + ' ₫';
-  const peak = Math.max(...rows.map(([,amount]) => amount || 0));
+  const money = (value) => fmt(value) + ' ₫';
+  const peak = Math.max(...rows.map(([, amount]) => amount || 0));
   return (
-    <details className="panel prize-panel" open={history}>
-      <summary>
-        <span className="prize-title">
-          <Trophy size={18} /> Giải thưởng <small>Kỳ #{draw.id}</small>
-          <ChevronDown size={17} />
-        </span>
-        <span className="prize-value">
-          <span>{payout ? 'Tổng trước thuế (ước tính)' : rows[0].length === 1 ? 'Giải cố định cao nhất' : 'Cao nhất mỗi lượt'}</span>
-          <strong>{money(payout ? payout.gross_vnd : peak * 1000)}</strong>
-        </span>
-        {payout && rows.map(([name,amount],i) => !amount && (
-          <span className="prize-pot" key={name}>{name}<b>{money(payout.amounts[i])}</b></span>
-        ))}
-      </summary>
-      <p>{payout ? 'Jackpot là quỹ chung, chỉ cộng một lần khi có lượt trúng. Các giải khác tính theo từng lượt.'
-        : 'Mức tham khảo cho 10.000 ₫ mỗi lượt. Chưa đủ dữ liệu để tính tổng tiền trúng kỳ này.'}
-        {game === 'keno' && ' Bảng cơ bản. Bậc 8–10 có giới hạn trả thưởng theo kỳ.'}</p>
-      <dl>
-        {rows.map(([label,amount],i) => (
-          <div key={label}>
-            <dt>{label}{payout && <small>{fmt(payout.counts[i])} lượt trúng</small>}</dt>
-            <dd>{payout ? money(payout.amounts[i]) : amount ? money(amount * 1000) : 'Thay đổi theo kỳ'}</dd>
-          </div>
-        ))}
-      </dl>
-    </details>
+    <BouncyAccordion
+      className="prize-panel"
+      defaultValue={history ? 'prizes' : null}
+      items={[
+        {
+          id: 'prizes',
+          title: (
+            <>
+              <span className="prize-title">
+                <Trophy size={18} /> Giải thưởng <small>Kỳ #{draw.id}</small>
+              </span>
+              <span className="prize-value">
+                <span>
+                  {payout
+                    ? 'Tổng trước thuế (ước tính)'
+                    : rows[0].length === 1
+                      ? 'Giải cố định cao nhất'
+                      : 'Cao nhất mỗi lượt'}
+                </span>
+                <strong>{money(payout ? payout.gross_vnd : peak * 1000)}</strong>
+              </span>
+              {payout &&
+                rows.map(
+                  ([name, amount], i) =>
+                    !amount && (
+                      <span className="prize-pot" key={name}>
+                        {name}
+                        <b>{money(payout.amounts[i])}</b>
+                      </span>
+                    ),
+                )}
+            </>
+          ),
+          description: (
+            <>
+              <p>
+                {payout
+                  ? 'Jackpot là quỹ chung, chỉ cộng một lần khi có lượt trúng. Các giải khác tính theo từng lượt.'
+                  : 'Mức tham khảo cho 10.000 ₫ mỗi lượt. Chưa đủ dữ liệu để tính tổng tiền trúng kỳ này.'}
+                {game === 'keno' && ' Bảng cơ bản. Bậc 8–10 có giới hạn trả thưởng theo kỳ.'}
+              </p>
+              <dl>
+                {rows.map(([label, amount], i) => (
+                  <div key={label}>
+                    <dt>
+                      {label}
+                      {payout && <small>{fmt(payout.counts[i])} lượt trúng</small>}
+                    </dt>
+                    <dd>
+                      {payout ? money(payout.amounts[i]) : amount ? money(amount * 1000) : 'Thay đổi theo kỳ'}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -758,14 +915,23 @@ function Dashboard({heading, game, data, view, section, auto, setAuto, refresh})
     <div data-game={game}>
       <Overview heading={heading} game={game} data={data} live={live} />
       <div className="draw-insights">
-      {(view === 'history' || (view === 'analysis' && section === 0)) && (
-        <Forecast game={game} recent={live.result?.recent ?? data.recent} stale={live.error || live.offline}
-          report={data.benchmark} ledger={data.forecasts ?? {}} next={live.result?.next} />
-      )}
-      {(view === 'analysis' || view === 'history') &&
-        <PrizePanel key={game + view} game={game} data={data} live={live} history={view === 'history'} />}
+        {(view === 'history' || (view === 'analysis' && section === 0)) && (
+          <Forecast
+            game={game}
+            recent={live.result?.recent ?? data.recent}
+            stale={live.error || live.offline}
+            report={data.benchmark}
+            ledger={data.forecasts ?? {}}
+            next={live.result?.next}
+          />
+        )}
+        <div className="draw-reference">
+          {(view === 'analysis' || view === 'history') && (
+            <PrizePanel key={game + view} game={game} data={data} live={live} history={view === 'history'} />
+          )}
+          <GameNotes game={game} data={data} live={live} />
+        </div>
       </div>
-      <GameNotes game={game} data={data} live={live} />
       {view === 'analysis' ? (
         <Analysis game={game} data={data} view={section} />
       ) : view === 'history' ? (

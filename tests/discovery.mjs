@@ -75,6 +75,8 @@ export async function checkDiscovery(browser, origin) {
         routeFor(product.key, 'history').path,
       );
       assert.equal(await page.locator('.games a[aria-current="page"]').getAttribute('href'), path);
+      await page.locator('details.play-guide > summary').click();
+      assert.equal(await page.locator('details.play-guide[open] p:visible').count(), 2);
       const summary = JSON.parse(await get('data/' + product.key + '.json'));
       assert.deepEqual(product.lastDraw, summary.recent[0]);
       assert.equal(product.draws, summary.windows.at(-1).size);

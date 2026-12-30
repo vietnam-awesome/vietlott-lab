@@ -41,6 +41,14 @@ export async function checkPages(browser, origin, get, catalog) {
       if (game === 'power655') {
         await page.goto(origin + '/' + path);
         assert.ok(await page.locator('h1').isVisible());
+        if (id === 'matrix') {
+          await page.locator('details.method > summary').click();
+          assert.ok(await page.locator('details.method[open] p').first().isVisible());
+          await page.locator('details.simulation > summary').click();
+          assert.ok(await page.locator('details.simulation[open] table').isVisible());
+          assert.equal(await page.locator('details.method[open]').count(), 0);
+        }
+        if (view === 'history') assert.ok(await page.locator('details.prizes[open] dl').isVisible());
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path);
       }
     }
