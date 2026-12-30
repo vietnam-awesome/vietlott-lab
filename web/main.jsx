@@ -700,6 +700,8 @@ function PrizePanel({game, data, live, history}) {
   const payout = live.result?.payout ?? (draw.id === data.recent[0].id ? data.source.prizes : null);
   const rows = awards[game];
   const money = (value) => fmt(value) + ' ₫';
+  // Official Power and Mega tiers list shared jackpots before fixed prizes.
+  const jackpots = payout ? rows.findIndex(([, amount]) => amount != null) : 0;
   const peak = Math.max(...rows.map(([, amount]) => amount || 0));
   return (
     <BouncyAccordion
@@ -713,45 +715,38 @@ function PrizePanel({game, data, live, history}) {
               <span className="prize-title">
                 <Trophy size={18} /> Giải thưởng <small>Kỳ #{draw.id}</small>
               </span>
-              <span className="prize-value">
-                <span>
-                  {payout
-                    ? 'Tổng trước thuế (ước tính)'
-                    : rows[0].length === 1
-                      ? 'Giải cố định cao nhất'
-                      : 'Cao nhất mỗi lượt'}
+              {jackpots > 0 ? (
+                rows.slice(0, jackpots).map(([name], i) => (
+                  <span className="prize-pot" key={name}>
+                    <span>{name} <small>{fmt(payout.counts[i])} lượt trúng</small></span>
+                    <strong>{money(payout.amounts[i])}</strong>
+                  </span>
+                ))
+              ) : (
+                <span className="prize-value">
+                  <span>{rows[0].length === 1 ? 'Giải cố định cao nhất' : 'Cao nhất mỗi lượt'}</span>
+                  <strong>{money(peak * 1000)}</strong>
                 </span>
-                <strong>{money(payout ? payout.gross_vnd : peak * 1000)}</strong>
-              </span>
-              {payout &&
-                rows.map(
-                  ([name, amount], i) =>
-                    !amount && (
-                      <span className="prize-pot" key={name}>
-                        {name}
-                        <b>{money(payout.amounts[i])}</b>
-                      </span>
-                    ),
-                )}
+              )}
             </>
           ),
           description: (
             <>
               <p>
                 {payout
-                  ? 'Jackpot là quỹ chung, chỉ cộng một lần khi có lượt trúng. Các giải khác tính theo từng lượt.'
-                  : 'Mức tham khảo cho 10.000 ₫ mỗi lượt. Chưa đủ dữ liệu để tính tổng tiền trúng kỳ này.'}
+                  ? 'Giá trị Jackpot là quỹ chung. Các giải bên dưới tính theo từng lượt trúng.'
+                  : 'Mức thưởng tham khảo cho mỗi lượt chơi 10.000 ₫.'}
                 {game === 'keno' && ' Bảng cơ bản. Bậc 8–10 có giới hạn trả thưởng theo kỳ.'}
               </p>
               <dl>
-                {rows.map(([label, amount], i) => (
+                {rows.slice(jackpots).map(([label, amount], i) => (
                   <div key={label}>
                     <dt>
                       {label}
-                      {payout && <small>{fmt(payout.counts[i])} lượt trúng</small>}
+                      {payout && <small>{fmt(payout.counts[i + jackpots])} lượt trúng</small>}
                     </dt>
                     <dd>
-                      {payout ? money(payout.amounts[i]) : amount ? money(amount * 1000) : 'Thay đổi theo kỳ'}
+                      {payout ? money(payout.amounts[i + jackpots]) : amount ? money(amount * 1000) : 'Thay đổi theo kỳ'}
                     </dd>
                   </div>
                 ))}

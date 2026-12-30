@@ -1174,7 +1174,26 @@ footer span {
 }
 .prize-value, .prize-pot { justify-content: space-between; margin-top: 8px; gap: 3px 8px; }
 .prize-value strong { color: var(--violet); font-size: clamp(16px, 1.5vw, 20px); }
-.prize-pot b { font-weight: 600; }
+.prize-pot {
+  color: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  margin-top: 12px;
+}
+.prize-pot strong {
+  color: var(--violet);
+  font-size: clamp(16px, 1.3vw, 20px);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.prize-pot + .prize-pot {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 380px) {
+  .prize-pot { flex-direction: column; align-items: flex-start; }
+  .prize-pot small { display: inline; margin-left: 6px; }
+}
 .prize-panel small { display: block; }
 .draw-overview .hero {
   background: radial-gradient(ellipse at 95% 110%, #8454eb, transparent 65%),
@@ -1254,4 +1273,13 @@ footer span {
   .game-notes .be-trigger { min-height: 48px; }
   .forecast-sections .be-card[data-state=open] .be-body,
   .forecast-sections details[open] .be-body { max-height: 55vh; overflow: auto; }
+}
+
+/* Keep the chevron beside the heading so all prize amounts share a right edge. */
+.prize-panel .be-trigger { position: relative; padding-inline: 16px; }
+.prize-panel .be-chevron { position: absolute; right: 16px; top: 14px; }
+.prize-panel .prize-title { padding-right: 28px; }
+@media (max-width: 570px) {
+  .prize-panel .be-trigger { padding-inline: 12px; }
+  .prize-panel .be-chevron { right: 12px; top: 10px; }
 }
