@@ -1191,3 +1191,18 @@ footer span {
   .forecast-numbers .balls.keno { max-width: 480px; }
   .eplus details:not([open]) + details:not([open]) summary { justify-content: flex-end; }
 }
+
+.prize-panel summary span { display: inline-flex; align-items: center; gap: 7px; }
+.prize-panel summary strong { display: block; margin-top: 5px; color: var(--violet); }
+.prize-panel p, .prize-panel small { display: block; color: var(--muted); font-size: 13px; }
+.prize-panel dl { margin: 0; max-height: 48vh; overflow: auto; }
+.prize-panel dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  font-size: 14px;
+  border-top: 1px solid var(--line);
+}
+.prize-panel dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }

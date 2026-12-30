@@ -510,44 +510,69 @@ function Forecast({game, recent, ledger, next, stale}) {
   );
 }
 
+// Reference amounts in thousands of VND for a single 10,000 VND play.
+// Never use reference values to infer the total paid for a drawing.
+const kenoAwards = [
+  {1:20}, {2:90}, {3:200,2:20}, {4:400,3:50,2:10}, {5:4400,4:150,3:10},
+  {6:12500,5:450,4:40,3:10}, {7:40000,6:1200,5:100,4:20,3:10},
+  {8:200000,7:5000,6:500,5:50,4:10,0:10},
+  {9:800000,8:12000,7:1500,6:150,5:30,4:10,0:10},
+  {10:2000000,9:150000,8:7400,7:600,6:80,5:20,0:10},
+];
+const awards = {
+  power655: [['Jackpot 1'], ['Jackpot 2'], ['Nhất',40000], ['Nhì',500], ['Ba',50]],
+  mega645: [['Jackpot'], ['Nhất',10000], ['Nhì',300], ['Ba',30]],
+  lotto535: [['Độc đắc'], ['Nhất',10000], ['Nhì',5000], ['Ba',500], ['Tư',100], ['Năm',30], ['Khuyến khích',10]],
+  max3d: [['Đặc biệt',1000], ['Nhất',350], ['Nhì',210], ['Ba',100]],
+  max3dpro: [['Đặc biệt',2000000], ['Phụ đặc biệt',400000], ['Nhất',30000], ['Nhì',10000],
+    ['Ba',4000], ['Tư',1000], ['Năm',100], ['Sáu',40]],
+  bingo18: [
+    ['Số chọn xuất hiện 1 lần',12], ['Số chọn xuất hiện 2 lần',20], ['Số chọn xuất hiện 3 lần',30],
+    ['Chọn đôi · ít nhất 2 lần',75], ['Bộ ba chỉ định',1200], ['Bộ ba bất kỳ',200],
+    ...[1200,400,200,120,80,55,47,44].map((value,i) => [`Tổng ${3+i} hoặc ${18-i}`, value]),
+    ['Nhỏ (3–9)',15], ['Hòa (10–11)',20], ['Lớn (12–18)',15],
+  ],
+  keno: kenoAwards.flatMap((level,i) => Object.entries(level).reverse().map(([hits,value]) =>
+    [`Bậc ${i+1} · trùng ${hits} số`, value])),
+};
+
+function PrizePanel({game, data, live, history}) {
+  const draw = live.result?.recent?.[0] ?? data.recent[0];
+  const payout = live.result?.payout ?? (draw.id === data.recent[0].id ? data.source.prizes : null);
+  const rows = awards[game];
+  const money = value => fmt(value) + ' ₫';
+  const peak = Math.max(...rows.map(([,amount]) => amount || 0));
+  return (
+    <details className="panel prize-panel" open={history}>
+      <summary>
+        <span><Trophy size={17} /> Giải thưởng kỳ #{draw.id}</span>
+        {payout && rows.map(([name,amount],i) => !amount && <strong key={name}>{name} · {money(payout.amounts[i])}</strong>)}
+        <strong>{payout ? 'Tổng trước thuế ≈ ' + money(payout.gross_vnd)
+          : (rows[0].length === 1 ? 'Giải cố định cao nhất ' : 'Cao nhất ') + money(peak * 1000)}</strong>
+      </summary>
+      <p>{payout ? 'Jackpot là quỹ chung, chỉ cộng một lần khi có lượt trúng. Các giải khác tính theo từng lượt.'
+        : 'Mức tham khảo cho 10.000 ₫ mỗi lượt. Chưa đủ dữ liệu để tính tổng tiền trúng kỳ này.'}
+        {game === 'keno' && ' Bảng cơ bản. Bậc 8–10 có giới hạn trả thưởng theo kỳ.'}</p>
+      <dl>
+        {rows.map(([label,amount],i) => (
+          <div key={label}>
+            <dt>{label}{payout && <small>{fmt(payout.counts[i])} lượt trúng</small>}</dt>
+            <dd>{payout ? money(payout.amounts[i]) : amount ? money(amount * 1000) : 'Thay đổi theo kỳ'}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
 function DrawHistory({game, data, live}) {
   const recent = live.result?.recent ?? data.recent;
-  const p = live.result?.payout ?? (recent[0].id === data.recent[0].id ? data.source.prizes : undefined);
   const [query, setQuery] = useState('');
   const text = query.trim().replace(/^#/, '');
   const filtered = recent.filter((d) => d.id.includes(text) || date(d.date).includes(text));
   const gaps = Number(recent[0].id) - Number(recent.at(-1).id) + 1 - recent.length;
   return (
     <>
-      {p && (
-        <section className="panel">
-          <h2>
-            <Trophy />
-            Giải thưởng kỳ #{recent[0].id}
-          </h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Giải</th>
-                <th>Giá trị</th>
-                <th>Lượt trúng</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(game === 'power655' ? ['Jackpot 1', 'Jackpot 2'] : ['Jackpot'])
-                .concat(tiers.slice(1))
-                .map((label, i) => (
-                  <tr key={label}>
-                    <td>{label}</td>
-                    <td>{fmt(p.amounts[i])} ₫</td>
-                    <td>{fmt(p.counts[i])}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-          <p>Tổng thưởng ước tính trước thuế {fmt(p.gross_vnd)} ₫</p>
-        </section>
-      )}
       <section className="panel">
         <div className="heading history-heading">
           <h2>
@@ -696,6 +721,8 @@ function Dashboard({heading, game, data, view, section, auto, setAuto, refresh})
         <Forecast game={game} recent={live.result?.recent ?? data.recent} stale={live.error || live.offline}
           ledger={data.forecasts ?? {}} next={live.result?.next} />
       )}
+      {(view === 'analysis' || view === 'history') &&
+        <PrizePanel key={game + view} game={game} data={data} live={live} history={view === 'history'} />}
       <GameNotes game={game} data={data} live={live} />
       {view === 'analysis' ? (
         <Analysis game={game} data={data} view={section} />
