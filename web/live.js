@@ -1,4 +1,5 @@
 import {products, feedDraws, mainDraw, prizes} from '../src/results.js';
+import {nextSlot} from '../src/schedule.js';
 import {dayNumber} from '../statistics.mjs';
 
 const pools = {power655: 55, mega645: 45};
@@ -71,6 +72,13 @@ export function readLive(game, feed, now = Date.now()) {
     Number(feed.next_ky) === Number(recent[0].id) + 1
       ? {id: feed.next_ky, stamp: feed.next_date, at: nextTime}
       : null;
+  // Just after Bingo18 publication, Vietlott can expose a one-minute placeholder
+  // for the same next ID before replacing it with the actual draw time.
+  const lastTime = vietnamTime(stamps[0]);
+  if (game === 'bingo18' && next && nextTime === lastTime + 60000 &&
+      nextSlot(game, lastTime - 1) === lastTime) {
+    return {recent, payout, next: null, recheckAt: nextTime, checked: now};
+  }
   return {recent, payout, next, checked: now};
 }
 
@@ -113,6 +121,8 @@ export function delayUntilCheck(game, result, now = Date.now(), waitingSince = n
     // A revised deadline can shorten the retry, but never defer it.
     return remaining > 0 ? Math.min(retry, remaining) : retry;
   }
+  if (result?.recheckAt > now) return Math.min(30000, result.recheckAt - now);
+  if (result?.recheckAt > now - 60000) return 5000;
   if (!Number.isFinite(remaining)) return fast ? 30_000 : 300_000;
   return Math.min(remaining, scheduleCheck);
 }

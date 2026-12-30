@@ -63,7 +63,7 @@ export function useUpdates(game, data, auto, setAuto) {
         const confirmed = result.drawing ? previous : result;
         waitingSince = drawing ? (pending?.since ?? waitingSince ?? now) : undefined;
         failures = 0;
-        delay = delayUntilCheck(game, {drawing, next: confirmed?.next}, now, waitingSince);
+        delay = delayUntilCheck(game, {drawing, next: confirmed?.next, recheckAt: confirmed?.recheckAt}, now, waitingSince);
         if (confirmed?.mirrored) delay = Math.min(delay, 30000);
         setState({
           result: confirmed,

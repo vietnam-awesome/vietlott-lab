@@ -166,7 +166,7 @@ export async function checkRescheduledDraw(browser, url) {
         sync: {state: 'ok'},
         lastResult: {
           ky: ready ? '0203359' : original.id,
-          date: '2025-01-02 ' + (ready ? '20:47:00' : '20:41:00'),
+          date: '2025-01-02 ' + (ready ? '20:47:00' : '20:36:00'),
           kq: calls === 3 ? ['1', '1', '1'] : ['6', '5', '5'],
         },
         next_ky: ready ? '0203360' : '0203359',
@@ -277,6 +277,45 @@ export async function checkNightSchedule(browser, url) {
     await display.filter({hasText:'06:11'}).waitFor({timeout:5000});
     assert.equal(await page.locator('.eplus h2').innerText(), forecast);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  } finally {
+    await page.close();
+  }
+}
+
+export async function checkBingoPlaceholder(browser, url) {
+  const page = await browser.newPage({viewport:{width:390,height:844}});
+  page.setDefaultTimeout(8000);
+  try {
+    await page.clock.install({time: new Date('2026-12-30T01:11:35Z')});
+    const previous = {id:'0203391', date:'2026-12-30', values:[1,3,4]};
+    await page.route('**/data/bingo18.json', async route => {
+      const data = await (await route.fetch()).json();
+      const recent = Array.from({length:30}, (_,i) => ({
+        ...previous, id:String(Number(previous.id)-i).padStart(7,'0'),
+      }));
+      await route.fulfill({json:{...data,recent,forecasts:{}}});
+    });
+    let calls = 0;
+    await page.route('https://media.vietlott.vn/**', route => route.fulfill({
+      headers:{'access-control-allow-origin':'*'},
+      json:{
+        schemaVersion:2, sync:{state:'ok'}, runtt:0,
+        lastResult:{ky:'0203392',date:'2026-12-30 08:11:00',kq:['5','2','1']},
+        next_ky:'0203393',next_date:++calls === 1 ? '2026-12-30 08:12:00' : '2026-12-30 08:17:00',
+      },
+    }));
+    await page.goto(url + '/bingo-18/phan-tich/');
+    await page.waitForSelector('.good');
+    assert.match(await page.locator('.draw-time.estimated').innerText(), /08:17/);
+    assert.match(await page.locator('.forecast-overlap').innerText(), /Khác bộ ba.*tổng 8/);
+    const heading = await page.locator('.eplus h2').innerText();
+    assert.match(heading, /#0203393/);
+    await page.clock.fastForward(31000);
+    await page.locator('.draw-time.upcoming').filter({hasText:'#0203393'}).waitFor();
+    assert.match(await page.locator('.draw-time').innerText(), /08:17/);
+    assert.equal(await page.locator('.retry-clock').count(), 0);
+    assert.equal(await page.locator('.eplus h2').innerText(), heading);
+    assert.equal(calls, 2);
   } finally {
     await page.close();
   }

@@ -161,11 +161,11 @@ test('Bingo18 distinguishes a shared total with the input from a score for the t
   const record = {...forecast, commit:'a'.repeat(40), published:1, earliest:2};
   const ledger = {[record.id]:record};
   assert.deepEqual(scored('bingo18', recent, ledger), []);
-  const target = {...recent[0], id:record.id, time:'08:17', values:[2,3,3]};
+  const target = {...recent[0], id:record.id, time:'08:17', values:[2,3,4]};
   const [row] = scored('bingo18', [target,...recent], ledger);
   assert.equal(row.id, record.id);
-  assert.equal(row.hits, 1);
-  assert.ok(row.sameTotal && row.sameGroup);
+  assert.equal(row.hits, 2);
+  assert.ok(!row.sameTotal && row.sameGroup);
   assert.deepEqual(scored('bingo18', [target], {[target.id]:{...record, through:target.id}}), []);
   assert.deepEqual(scored('bingo18', [target], {[target.id]:{...record, id:'0203392'}}), []);
   assert.equal(forecastFor('bingo18', [target,...recent], ledger).id, '0203394');
