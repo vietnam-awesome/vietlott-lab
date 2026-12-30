@@ -1,4 +1,4 @@
-import {bingo, guides} from '../src/game-rules.js';
+import {bingo} from '../src/game-rules.js';
 import {readFile, writeFile} from 'node:fs/promises';
 import {load} from 'cheerio';
 import {games, repo} from '../src/catalog.js';
@@ -245,7 +245,7 @@ function directory(pages) {
   </section>`;
 }
 
-function productBody(page, pages, {header, hero}) {
+function productBody(page, pages, {header, hero, guide}) {
   const {data: d, questions, size, group, ranked, recent} = page;
   const resultHTML = (text) =>
     d.key.startsWith('max') ? escape(text).replaceAll(' · ', '<br>') : escape(text);
@@ -265,9 +265,7 @@ function productBody(page, pages, {header, hero}) {
   <main class="wrap archive">
     ${nav(pages)}
     ${hero}
-    <details class="play-guide"><summary>Cách chơi ${escape(d.name)}</summary>
-      ${guides[d.key].map(line => '<p>' + escape(line) + '</p>').join('')}
-    </details>
+    ${guide}
     <div class="archive-links"><a class="download" href="data/${d.key}.csv" download>Tải CSV · ${format(d.draws)} kỳ</a>
       <a href="data/${d.key}.json">Thống kê JSON</a><a href="data/insights-${d.key}.json">Phân tích JSON</a>
       <a href="${page.slug}.md">Markdown</a>
@@ -324,6 +322,7 @@ ${scope} ${schedule}
 - Các mã kỳ là chuỗi. Giữ nguyên số 0 đầu, kể cả bộ ba Max 3D. Nhiều kỳ có thể cùng ngày. Không điền số 0 cho kỳ bị thiếu. Chỉ so sánh hai kỳ liên tiếp khi mã cách nhau đúng một đơn vị.
 - Với các tệp CSV có cột source, vn là Vietlott, ref là nguồn phụ, both là cả hai nguồn khớp và ref+pair chỉ xác nhận cặp đặc biệt. Với Power và Mega, xem trạng thái đối chiếu kỳ cuối trong JSON.
 - Trong JSON thống kê, recent xếp kỳ mới nhất trước. Mỗi phần tử trong series là một nhóm số riêng. Chỉ số của counts khớp với thứ tự của windows. Thuộc tính missing đếm mã thiếu giữa mã đầu và mã cuối.
+- Trường benchmark là mô phỏng trên lịch sử, mỗi hạng dùng một bộ và cùng tập kỳ đích. Khi trích dẫn, nêu cỡ mẫu n, khoảng from–to và phương pháp. Trường forecasts chứa bản dự đoán trước giờ quay, chỉ đối chiếu bản có xác nhận công bố đúng hạn. Điểm xếp hạng không biểu thị xác suất trúng.
 - ${caution}
 
 ## Tài liệu

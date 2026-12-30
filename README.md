@@ -184,17 +184,31 @@ Trường `prizes` chỉ lưu những kỳ có thông tin thưởng hợp lệ t
 - Đo mức ổn định qua các giai đoạn và so sánh mô hình trên cùng các kỳ chưa quan sát.
 - Mở rộng lịch sử tiền thưởng khi có thêm nguồn chính thức. Chỉ từ kết quả quay không thể kết luận người chơi thường mua bộ số nào.
 
-## Dự đoán ePlus trước giờ quay
+## Dự đoán ePlus v4 trước giờ quay
 
-Trong **Phân tích → Ma trận** và **Lịch sử**, ePlus hiển thị bộ số đã công bố cho mã kỳ tiếp theo khi có lịch trực tiếp từ Vietlott. Workflow Research trên main đọc lịch sau khi kiểm tra, bao gồm lần đồng bộ hằng ngày. Khi còn hơn một phút, ePlus công bố theo lô từ kỳ sắp tới (2 kỳ Lotto, 1 kỳ cho sản phẩm khác). Không thay bộ số đã lưu. JavaScript tính điểm = 0,6 × số lần trong 10 kỳ / 10 + 0,4 × số lần trong 30 kỳ / 30. Xếp giảm dần, hòa thì ưu tiên lần xuất hiện mới hơn rồi số nhỏ hơn. Chấm riêng số đặc biệt, Max 3D dùng hai bộ ba đặc biệt, Max 3D Pro xếp hạng riêng từng vị trí. Bingo18 xếp hạng theo bộ ba có thể lặp và so thêm tổng, nhóm Nhỏ/Hòa/Lớn. Keno gợi ý bậc 10 và dò trên cả 20 số. Bản ghi cũ giữ nguyên số lượng đã công bố. Mở **Cách chơi** dưới kết quả để xem quy tắc từng trò. Keno và Bingo18 tính lại bộ số tạm tính sau mỗi kết quả mới, kể cả khi bản ghi cũ thuộc lô nhiều kỳ. Khi chấm, chỉ dùng bản ghi đã công bố. Hai cửa sổ liên tiếp có thể cho cùng bộ số. Đây là giả thuyết thử nghiệm, không chứng minh lợi thế dự báo.
+Mở **Phân tích → Ma trận** hoặc **Lịch sử** của một sản phẩm. Chọn **Top 1**, **Top 2** hoặc **Top 3** để xem các bộ có điểm cao nhất. Mỗi bộ hiển thị điểm, số lần xuất hiện và kỳ gần nhất của một giá trị nổi bật hoặc giá trị làm bộ đó khác Top 1. **Công thức ePlus** cho xem thêm bộ v3 và bộ theo tần suất đều, tính trên cùng 30 kỳ đầu vào.
 
-Commit đầu công bố bộ số trong data/eplus.json. Sau khi push thành công, runner ghi thời điểm xác nhận và SHA bằng commit thứ hai. Trang liên kết đến bản công bố gốc. Kho giữ khoảng 100 kỳ đã qua và các kỳ tương lai, các phiên bản cũ vẫn có trong Git. Nếu thiếu lịch, push lỗi hoặc quá giờ, có thể không có dự đoán hợp lệ.
+### Xếp hạng
 
-Ví dụ, kỳ #0203392 ra 1–2–5 và dự đoán tạm tính cho #0203393 là 1–3–4. Cả hai có tổng 8, thuộc nhóm Nhỏ. Ghi chú trùng tổng với kỳ trước chỉ giúp đọc hai bộ số. Chỉ kết quả #0203393 mới có thể dùng để đối chiếu dự đoán của #0203393. Tỷ lệ mặt trùng, số kỳ đúng cả bộ ba, đúng tổng và đúng nhóm được báo riêng.
+[JavaScript](src/eplus.mjs) lấy 30 kỳ đã hoàn tất trước mã đích. Mỗi lần xuất hiện cách kết quả mới nhất `i` kỳ đóng góp `2 ** (-i / 5)` điểm. Trọng số lần lượt là 1 ở kỳ mới nhất, 0,5 ở 5 kỳ trước và 0,25 ở 10 kỳ trước. Khi bằng điểm, ưu tiên giá trị mới xuất hiện hơn, sau đó đến số nhỏ hơn. Điểm xếp hạng không biểu thị xác suất trúng.
 
-Trong 30 kỳ gần nhất, chỉ chấm bộ số có xác nhận trước giờ quay của lô và trước thời gian kết quả tương ứng (giờ Việt Nam). Nếu chỉ biết ngày kết quả, yêu cầu công bố trước ngày đó. Tỷ lệ trùng bằng số phần tử trùng chia tổng phần tử dự đoán đã chấm, tách riêng số đặc biệt. Không tạo lại dự đoán sau quay.
+- Power 6/55 và Mega 6/45 chọn 6 số chính, Lotto 5/35 chọn 5, Keno chọn 10 và dò trên 20 số. Xếp hạng các bộ khác nhau theo tổng điểm số chính. Chọn số đặc biệt riêng cho mỗi bộ. Power loại các số chính khi chọn số đặc biệt, Lotto cho phép trùng giữa hai nhóm.
+- Bingo18 tính điểm cả bộ ba, giữ mặt lặp, bỏ qua thứ tự. Đối chiếu riêng số mặt, cả bộ, tổng và nhóm. Hai bộ có thể cùng tổng 8 như kết quả #0203392 (1–2–5) và dự đoán cho #0203393 (1–3–4). Chỉ kết quả #0203393 mới dùng để đối chiếu kỳ đó.
+- Max 3D chọn hai bộ ba giải đặc biệt khác nhau, Max 3D Pro xếp hạng riêng từng vị trí rồi cộng điểm cặp có thứ tự. Giữ đủ các chữ số 0 đầu.
+
+### Mô phỏng và đối chiếu
+
+[Mô phỏng](src/benchmark.mjs) chạy ngoại tuyến khi build cho tối đa 1.000 kỳ gần nhất đủ 30 kỳ liền trước. Bỏ qua cửa sổ thiếu mã. Kho gồm cả lịch sử từ nguồn dự phòng. Max 3D Pro có 823 kỳ ở thời điểm triển khai, đủ 793 kỳ đánh giá. Tệp JSON thống kê từng sản phẩm có trường `benchmark` lưu cỡ mẫu, phạm vi và số liệu từng phương pháp.
+
+- Mỗi kỳ có ba hàng v4 được chấm riêng theo thứ hạng ban đầu. v3 dùng 60% tần suất 10 kỳ và 40% tần suất 30 kỳ. Mô hình còn lại tính đều 30 kỳ. Mỗi phương pháp dùng cùng một tập kỳ đích và một bộ mỗi kỳ.
+- Tỷ lệ trùng bằng số giá trị chính trùng chia tổng số đã chọn, mỗi giá trị thực tế chỉ ghép một lần. Đủ bộ yêu cầu khớp cả số đặc biệt nếu có. Mốc ngẫu nhiên tính theo kỳ vọng toán học khi chọn đều, gồm 216 cách gieo ba mặt cho Bingo18. Mốc này không thay đổi qua các lần build. Chênh lệch nhỏ trong lịch sử chưa chứng minh lợi thế dự báo.
+- **Đối chiếu** chỉ dùng dự đoán có xác nhận công bố trước giờ quay và đúng mã kỳ trong 30 kết quả gần nhất. Nếu chỉ biết ngày kết quả, yêu cầu công bố trước ngày đó theo giờ Việt Nam. Chỉ Top 1 v4 hoặc bộ chính đã công bố của bản cũ đóng góp vào tỷ lệ chung. Các bộ còn lại được đối chiếu riêng từng kỳ. Bản tạm tính, mô phỏng và dự đoán thiếu xác nhận không được cộng vào thống kê này.
+
+Workflow Research trên main đọc lịch sau khi kiểm tra. Khi còn hơn một phút, ePlus công bố từ kỳ sắp tới (2 kỳ Lotto dùng cùng dữ liệu tại lúc chốt, 1 kỳ cho mỗi sản phẩm khác). Commit đầu ghi Top 3, điểm, dữ liệu giải thích, bộ tham chiếu và mã phiên bản trong `data/eplus.json`. Sau khi push thành công, runner ghi thời điểm xác nhận và SHA bằng commit thứ hai. Trang liên kết đến bản công bố gốc. Kho giữ khoảng 100 kỳ đã qua và các kỳ tương lai. Dự đoán cũ được giữ nguyên. Khi thiếu lịch, push lỗi hoặc quá giờ, có thể chỉ có bản tạm tính. Hai kỳ liên tiếp vẫn có thể cùng bộ đứng đầu.
 
 ## Giao diện và xem trước
+
+Các mục đóng mở dùng [Bouncy Accordion của beUI](https://beui.dev/components/motion/bouncy-accordion), chuyển sang [JSX](web/beui/BouncyAccordion.jsx). Mỗi nhóm mở một mục, dùng Enter hoặc phím cách để đóng mở. Giải thưởng có thể xem cùng với nội dung ePlus. Hiệu ứng tuân theo tùy chọn giảm chuyển động của thiết bị. Trang HTML tĩnh dùng `details` và `summary` để vẫn xem được nội dung khi tắt JavaScript.
 
 Công tắc **Chế độ tối** dùng Switch và [màu giao diện beUI](https://beui.dev/docs/theme). Lần đầu web theo hệ thống, sau đó lưu lựa chọn trên trình duyệt. Áp dụng cả khi mở trực tiếp trang kết quả.
 

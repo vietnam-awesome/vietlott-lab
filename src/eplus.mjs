@@ -1,49 +1,128 @@
 import {bingo} from './game-rules.js';
-// ePlus v3. Input is a snapshot of completed draws, newest first.
-export function predict(game, id, history) {
-  const draws = history.slice(0, 30);
-  if (draws.length !== 30 || draws.some((d, i) => !(Number(d.id) < Number(i ? draws[i-1].id : id))))
-    throw Error('Expected 30 earlier draws in descending order');
 
-  const max = game.startsWith('max');
-  const count = max ? 2 : game === 'bingo18' ? 3 : game === 'keno' ? 10 : game === 'lotto535' ? 5 : 6;
-  const size = max ? 1000 : {power655:55, mega645:45, lotto535:35, bingo18:6, keno:80}[game];
-  function rank(limit, select) {
-    const points = Array(limit + 1).fill(0);
-    const last = Array(limit + 1).fill(Infinity);
-    for (const [i, draw] of draws.entries()) {
-      for (const value of select(draw.values)) {
-        const n = Number(value);
-        // 150 * (0.6 * F10/10 + 0.4 * F30/30)
-        points[n] += i < 10 ? 11 : 2;
-        last[n] = Math.min(last[n], i);
-      }
+export const model = 'decay-5-v4';
+const weights = {
+  v4: Array.from({length: 30}, (_, age) => 2 ** (-age / 5)),
+  v3: Array.from({length: 30}, (_, age) => (age < 10 ? 11 : 2)),
+  flat: Array(30).fill(1),
+};
+const triples = [];
+for (let a = 1; a <= 6; a++)
+  for (let b = a; b <= 6; b++) for (let c = b; c <= 6; c++) triples.push(100 * a + 10 * b + c);
+const pad3 = (n) => String(n).padStart(3, '0');
+const byNumber = (a, b) => a - b;
+
+function ranking(draws, weight, domain, select) {
+  const counts = new Map();
+  draws.forEach((draw, age) => {
+    for (const value of select(draw.values)) {
+      const n = Number(value);
+      if (!counts.has(n)) counts.set(n, {n, score: 0, age, count: 0});
+      const entry = counts.get(n);
+      entry.score += weight[age];
+      entry.count++;
     }
-    return Array.from({length:limit}, (_, i) => max ? i : i + 1)
-      .sort((a,b) => points[b] - points[a] || last[a] - last[b] || a - b);
+  });
+  // Only unseen values needed as tie-breakers are materialized (especially Max 3D).
+  const entries = [...counts.values()].sort((a, b) => b.score - a.score || a.age - b.age || a.n - b.n);
+  if (entries.length < 12) {
+    for (const n of domain) {
+      if (!counts.has(n)) entries.push({n, score: 0, age: null, count: 0});
+      if (entries.length >= 12) break;
+    }
   }
+  return entries;
+}
+
+const pools = Object.fromEntries(
+  [12, 35, 45, 55, 80, 1000].map((size) => [
+    size,
+    Array.from({length: size}, (_, i) => (size === 1000 ? i : i + 1)),
+  ]),
+);
+
+// With additive scores, the next two best sets can only replace the last
+// or penultimate member with one of the first two unselected values.
+function alternatives(ranked, count) {
+  const first = ranked.slice(0, count);
+  const swap = (index, n) => first.with(index, ranked[n]);
+  return [first, swap(-1, count), swap(-1, count + 1), swap(-2, count)];
+}
+
+export function candidates(game, id, history, method = 'v4') {
+  const draws = history.slice(0, 30);
+  if (draws.length !== 30 || draws.some((d, i) => !(Number(d.id) < Number(i ? draws[i - 1].id : id))))
+    throw Error('Expected 30 earlier draws in descending order');
+  const rank = (size, select) => ranking(draws, weights[method], pools[size], select);
+  const max = game.startsWith('max');
+  const count = max ? 2 : game === 'keno' ? 10 : game === 'lotto535' ? 5 : 6;
+  const size = max ? 1000 : {power655: 55, mega645: 45, lotto535: 35, keno: 80}[game];
+  let groups;
   if (game === 'bingo18') {
-    // Rank complete unordered triples, preserving repeated faces.
-    const code = rank(666, values => [Number([...values].sort().join(''))])[0];
-    return String(code).split('').map(Number);
+    const ranked = ranking(draws, weights[method], triples, (v) => [Number([...v].sort().join(''))]);
+    groups = ranked.slice(0, 3).map((item) => [item]);
+  } else if (game === 'max3dpro') {
+    const [left, right] = [0, 1].map((i) => rank(1000, (v) => [v[i]]).slice(0, 3));
+    groups = left.flatMap((a) => right.map((b) => [a, b]));
+  } else {
+    const ranked = rank(size, (v) => (game === 'keno' ? v : v.slice(0, count)));
+    groups = alternatives(ranked, count);
   }
-  if (game === 'max3dpro')
-    return [0,1].map(i => String(rank(1000, values => [values[i]])[0]).padStart(3,'0'));
-  const picks = rank(size, values => game === 'keno' ? values : values.slice(0, count)).slice(0, count).sort((a,b) => a - b);
-  if (max) return picks.map(n => String(n).padStart(3, '0'));
-  if (game === 'power655' || game === 'lotto535') {
-    const bonus = rank(game === 'power655' ? 55 : 12, values => [values[count]]);
-    picks.push(bonus.find(n => game === 'lotto535' || !picks.includes(n)));
-  }
-  return picks;
+  const extra = game === 'power655' || game === 'lotto535';
+  const bonus = extra && rank(game === 'power655' ? 55 : 12, (v) => [v[count]]);
+  return groups
+    .map((group) => {
+      const values = group.map((x) => x.n);
+      if (game !== 'max3dpro') values.sort(byNumber);
+      const picks = max
+        ? values.map(pad3)
+        : game === 'bingo18'
+          ? String(values[0]).split('').map(Number)
+          : values;
+      if (bonus) picks.push(bonus.find((x) => game === 'lotto535' || !values.includes(x.n)).n);
+      // Explain the value that distinguishes a runner-up from the first set.
+      const best =
+        group.find((x, i) => (game === 'max3dpro' ? x !== groups[0][i] : !groups[0].includes(x))) ??
+        group.reduce((a, b) => (a.score >= b.score ? a : b));
+      return {
+        picks,
+        score: group.reduce((sum, x) => sum + x.score, 0),
+        leader: max ? pad3(best.n) : String(best.n),
+        position: game === 'max3dpro' ? group.indexOf(best) + 1 : null,
+        occurrences: best.count,
+        last: draws[best.age]?.id ?? null,
+      };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+}
+
+export function predict(game, id, history, method = 'v4') {
+  return candidates(game, id, history, method)[0].picks;
+}
+
+function projection(game, id, history) {
+  const top = candidates(game, id, history);
+  return {
+    model,
+    picks: top[0].picks,
+    top,
+    through: history[0].id,
+    alternatives: {v3: predict(game, id, history, 'v3'), flat: predict(game, id, history, 'flat')},
+  };
 }
 
 export function compare(game, picks, values) {
   const extra = game === 'power655' || game === 'lotto535';
   const count = picks.length - Number(extra);
   if (game === 'max3dpro') {
-    const hits = picks.filter((pick,i) => pick === values[i]).length;
-    return {hits, count, bonus:null, reversed:hits === 0 && picks[0] === values[1] && picks[1] === values[0]};
+    const hits = picks.filter((pick, i) => pick === values[i]).length;
+    return {
+      hits,
+      count,
+      bonus: null,
+      reversed: hits === 0 && picks[0] === values[1] && picks[1] === values[0],
+    };
   }
   const remaining = values.slice(0, game === 'keno' ? 20 : count).map(Number);
   let hits = 0;
@@ -56,10 +135,21 @@ export function compare(game, picks, values) {
   if (game === 'bingo18') {
     const guess = bingo(picks);
     const actual = bingo(values);
-    return {hits, count, bonus:null, sameTotal:guess.total === actual.total, sameGroup:guess.group === actual.group};
+    return {
+      hits,
+      count,
+      bonus: null,
+      sameTotal: guess.total === actual.total,
+      sameGroup: guess.group === actual.group,
+    };
   }
   if (game === 'power655')
-    return {hits, count, bonus:picks[6] === values[6], jackpot2:hits === 5 && picks.slice(0,6).includes(values[6])};
+    return {
+      hits,
+      count,
+      bonus: picks[6] === values[6],
+      jackpot2: hits === 5 && picks.slice(0, 6).includes(values[6]),
+    };
   return {hits, count, bonus: extra ? Number(picks[count]) === Number(values[count]) : null};
 }
 
@@ -73,8 +163,12 @@ export function bingoOverlap(picks, latest) {
 
 function matchesTarget(record, id) {
   // Older ledgers may omit the redundant id. The ledger key still identifies the draw.
-  return record && (record.id == null || record.id === id) &&
-    /^\d+$/.test(record.through) && Number(record.through) < Number(id);
+  return (
+    record &&
+    (record.id == null || record.id === id) &&
+    /^\d+$/.test(record.through) &&
+    Number(record.through) < Number(id)
+  );
 }
 
 // Display can use a provisional calculation. Scoring only reads the published ledger.
@@ -84,34 +178,50 @@ export function forecastFor(game, recent, ledger = {}, next) {
   const schedule = next?.id === id ? next : null;
   const record = ledger[id];
   const fast = game === 'keno' || game === 'bingo18';
-  if (matchesTarget(record, id) && (!fast || record.through === through) &&
-      certified(record, schedule?.at ?? Infinity))
-    return {id, schedule, record, picks: record.picks, through: record.through};
+  if (
+    matchesTarget(record, id) &&
+    (!fast || record.through === through) &&
+    certified(record, schedule?.at ?? Infinity)
+  )
+    return {
+      id,
+      schedule,
+      record,
+      picks: record.picks,
+      through: record.through,
+      model: record.model,
+      top: record.top,
+      alternatives: record.alternatives,
+    };
   if (recent.length < 30) return null;
-  return {id, schedule, through, picks: predict(game, id, recent)};
+  return {id, schedule, ...projection(game, id, recent)};
 }
 
 export function prepare(game, next, ledger, now, history) {
   if (!next || !Number.isFinite(next.at) || next.at <= now + 60000) return [];
   const rows = [];
-  const picks = predict(game, next.id, history);
   const first = Number(next.id);
   for (let i = 0; i < (game === 'lotto535' ? 2 : 1); i++) {
     const id = String(first + i).padStart(next.id.length, '0');
     if (ledger[id]) continue;
-    rows.push({id, picks, earliest: next.at, model: 'weighted-10-30-v3', through: history[0].id});
+    rows.push({id, earliest: next.at, ...projection(game, id, history)});
   }
   return rows;
 }
 
 export function certified(record, cutoff) {
-  return !!record && /^[a-f0-9]{40}$/.test(record.commit) &&
-    Number.isSafeInteger(record.published) && record.published > 0 &&
-    record.published < record.earliest && record.published < cutoff;
+  return (
+    !!record &&
+    /^[a-f0-9]{40}$/.test(record.commit) &&
+    Number.isSafeInteger(record.published) &&
+    record.published > 0 &&
+    record.published < record.earliest &&
+    record.published < cutoff
+  );
 }
 
 export function scored(game, recent, ledger) {
-  return recent.slice(0, 30).flatMap(draw => {
+  return recent.slice(0, 30).flatMap((draw) => {
     const record = ledger[draw.id];
     // With date-only history, require publication before the start of that day.
     const cutoff = Date.parse(draw.date + 'T' + (draw.time || '00:00') + ':00+07:00');

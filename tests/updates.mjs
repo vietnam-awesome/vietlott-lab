@@ -248,7 +248,7 @@ export async function checkMirror(browser, url) {
     await page.getByRole('button',{name:'Làm mới'}).click();
     await page.locator('.eplus h2').filter({hasText:'#0203324'}).waitFor();
     assert.match(await page.locator('.eplus').innerText(), /30 kỳ đến #0203323/);
-    await page.locator('.eplus .scores summary').click();
+    await page.locator('.eplus .scores .be-trigger').click();
     const score = await page.locator('.eplus article').innerText();
     assert.match(score, /#0203323.*Trùng 1\/3 mặt.*Khác bộ ba.*Đúng tổng.*Đúng nhóm/);
     assert.match(await page.locator('.eplus .scores').innerText(), /Đúng cả bộ ba 0\/1 kỳ/);

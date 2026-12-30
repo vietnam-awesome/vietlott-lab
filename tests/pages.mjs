@@ -25,6 +25,10 @@ export async function checkPages(browser, origin, get, catalog) {
       const root = new URL($('base').attr('href'), url);
       assert.equal(root.href, site);
       $('a').each((_, el) => linked.add(new URL($(el).attr('href'), root).href));
+      if (id==='matrix'||view==='history') {
+        assert.equal($('.simulation [data-model]').length,6);
+        assert.ok($('.simulation').text().includes('Ngẫu nhiên'));
+      }
       if (view === 'data') {
         const dataset = graph.find((g) => g['@type'] === 'Dataset');
         assert.equal(dataset.temporalCoverage, product.from + '/' + product.through);
@@ -37,6 +41,14 @@ export async function checkPages(browser, origin, get, catalog) {
       if (game === 'power655') {
         await page.goto(origin + '/' + path);
         assert.ok(await page.locator('h1').isVisible());
+        if (id === 'matrix') {
+          await page.locator('details.method > summary').click();
+          assert.ok(await page.locator('details.method[open] p').first().isVisible());
+          await page.locator('details.simulation > summary').click();
+          assert.ok(await page.locator('details.simulation[open] table').isVisible());
+          assert.equal(await page.locator('details.method[open]').count(), 0);
+        }
+        if (view === 'history') assert.ok(await page.locator('details.prizes[open] dl').isVisible());
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path);
       }
     }

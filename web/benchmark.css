@@ -1,0 +1,133 @@
+.eplus .pick-switch {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.eplus .pick-switch .tabs {
+  flex: none;
+  width: auto;
+  padding: 3px;
+}
+.eplus .pick-switch .tabs button {
+  padding: 6px 14px;
+  font-size: 12px;
+}
+.dark .pick-switch .tabs .pill {
+  background: var(--tint);
+}
+.pick-reason,
+.benchmark-delta {
+  display: flex;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pick-reason {
+  margin-bottom: 8px;
+}
+.pick-reason strong,
+.benchmark-delta strong {
+  color: var(--violet);
+}
+.pick-reason strong {
+  background: var(--tint, #f1eeff);
+  border-radius: 6px;
+  padding: 3px 7px;
+}
+.simulation .be-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+}
+.simulation .be-title span {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.benchmark-intro,
+.simulation small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.simulation small {
+  display: block;
+  margin: 10px 0 14px;
+}
+.benchmark-delta {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--raised, #f7f8fc);
+  border-radius: 8px;
+  justify-content: space-between;
+}
+.simulation table {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  margin-top: 8px;
+}
+.simulation caption {
+  text-align: left;
+  font-size: 12px;
+  margin: 6px 0;
+}
+.simulation :is(th, td) {
+  padding: 8px 3px;
+}
+.simulation thead th {
+  color: var(--muted);
+  font-weight: 500;
+}
+.simulation tbody th {
+  font-weight: 500;
+}
+.simulation td small {
+  margin: 0;
+  font-size: 10px;
+  color: var(--muted);
+}
+.simulation [aria-current='true'] {
+  color: var(--violet);
+  font-weight: 700;
+}
+.simulation [data-model='random'] {
+  background: var(--raised, #f7f8fc);
+}
+@media (max-width: 520px) {
+  .simulation table {
+    font-size: 11px;
+    table-layout: fixed;
+  }
+  .simulation th:first-child {
+    width: 31%;
+  }
+  .simulation :is(th, td) {
+    padding: 7px 1px;
+    overflow-wrap: anywhere;
+  }
+  .eplus .pick-switch {
+    margin-top: 8px;
+  }
+}
+.other-picks {
+  font-size: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--raised, #f7f8fc);
+}
+.other-picks div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.other-picks b {
+  color: var(--violet);
+  font-variant-numeric: tabular-nums;
+}

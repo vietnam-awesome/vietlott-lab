@@ -1,4 +1,5 @@
 import {routeFor} from '../src/routes.js';
+import {checkAccordion} from './accordion.mjs';
 import {checkDiscovery} from './discovery.mjs';
 import {checkBingoPlaceholder, checkNightSchedule, checkMirror, checkUpdates, checkScheduledDraw, checkRescheduledDraw} from './updates.mjs';
 import {chromium} from 'playwright-core';
@@ -12,6 +13,7 @@ try {
   browser = await chromium.launch(
     process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {channel: 'chrome'},
   );
+  await checkAccordion(browser, 'http://127.0.0.1:' + server.address().port);
   await checkDiscovery(browser, 'http://127.0.0.1:' + server.address().port);
   await checkNightSchedule(browser, 'http://127.0.0.1:' + server.address().port);
   await checkBingoPlaceholder(browser, "http://127.0.0.1:" + server.address().port);
@@ -72,13 +74,35 @@ try {
   for (const [game, size] of Object.entries(sizes)) {
     await page.locator('.games a[href="' + routeFor(game, 'analysis').path + '"]').click();
     await page.waitForSelector('[data-game="' + game + '"] .matrix-grid');
+    const panel = page.locator('.eplus');
+    await panel.locator('.simulation .be-trigger').click();
+    assert.equal(await panel.locator('[data-model]').count(), 6);
+    assert.match(await panel.locator('.simulation').innerText(), /Ngẫu nhiên/);
+    if (await panel.locator('.pick-switch').count()) {
+      const unique=new Set();
+      for(const [index,key] of ['v4','second','third'].entries()){
+        await panel.getByRole('radio',{name:'Top '+(index+1)}).click();
+        unique.add(await panel.locator('.balls').innerText());
+        assert.match(await panel.locator('.pick-reason').innerText(),/điểm/);
+        assert.equal(await panel.locator('[data-model][aria-current=true]').getAttribute('data-model'),key);
+      }
+      assert.equal(unique.size,3);
+      await panel.getByRole('radio',{name:'Top 1'}).click();
+      await panel.locator('.method .be-trigger').click();
+      assert.equal(await panel.locator('.simulation .be-trigger').getAttribute('aria-expanded'),'false');
+      assert.equal(await panel.locator('.other-picks b').count(),2);
+      await panel.locator('.method .be-trigger').click();
+    }
+    assert.doesNotMatch(await panel.innerText(), /undefined|NaN|Infinity/);
+    if (await panel.locator('.simulation .be-trigger').getAttribute('aria-expanded') === 'true')
+      await panel.locator('.simulation .be-trigger').click();
     const prizes = page.locator('.prize-panel');
-    await prizes.locator('summary').click();
+    await prizes.locator('.be-trigger').click();
     const expectedRows = {power655:5, mega645:4, lotto535:7, keno:39, bingo18:17, max3d:4, max3dpro:8};
     assert.equal(await prizes.locator('dd').count(), expectedRows[game]);
     assert.match(await prizes.locator('dl').innerText(), /₫/);
     assert.doesNotMatch(await prizes.innerText(), /undefined|NaN/);
-    await prizes.locator('summary').click();
+    await prizes.locator('.be-trigger').click();
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await grid.count(), size);
     await choose('Khoảng thống kê', 0);
@@ -158,22 +182,20 @@ try {
       await page.locator('nav a[href="' + routeFor(game, view).path + '"]').click();
       await page.waitForSelector({analysis: '.matrix-grid', history: '.draw', data: '.download'}[view]);
       if (view === 'history') {
-        const summary = page.locator('.eplus .scores summary');
-        if (await summary.count()) {
-          await summary.click();
-          assert.ok(await page.locator('.eplus article').count() > 0);
+        const scores = page.locator('.eplus .scores');
+        await scores.locator('.be-trigger').click();
+        if (await scores.locator('article').count()) {
+          assert.ok(await scores.locator('article').first().isVisible());
         } else {
-          const empty = page.locator('.empty-scores summary');
-          await empty.click();
-          assert.match(await page.locator('.eplus').innerText(), /Chưa có kỳ đủ điều kiện/);
-          await empty.click();
+          assert.match(await scores.innerText(), /Chưa có kỳ đủ điều kiện/);
         }
+        await scores.locator('.be-trigger').click();
       }
       const guide = page.locator('.play-guide');
-      if (!await guide.evaluate(el => el.open)) await guide.locator('summary').click();
+      if (await guide.getAttribute('data-state') !== 'open') await guide.locator('.be-trigger').click();
       assert.ok(await guide.locator('p').first().isVisible());
       assert.equal(await guide.locator('p').count(), 2);
-      await guide.locator('summary').click();
+      await guide.locator('.be-trigger').click();
       if (view !== 'data') {
         const count = {power655:7, mega645:6, lotto535:6, keno:10, bingo18:3, max3d:2, max3dpro:2};
         assert.equal(await page.locator('.eplus .balls b').count(), count[game]);
