@@ -71,6 +71,13 @@ try {
   for (const [game, size] of Object.entries(sizes)) {
     await page.locator('.games a[href="' + routeFor(game, 'analysis').path + '"]').click();
     await page.waitForSelector('[data-game="' + game + '"] .matrix-grid');
+    const prizes = page.locator('.prize-panel');
+    await prizes.locator('summary').click();
+    const expectedRows = {power655:5, mega645:4, lotto535:7, keno:39, bingo18:17, max3d:4, max3dpro:8};
+    assert.equal(await prizes.locator('dd').count(), expectedRows[game]);
+    assert.match(await prizes.locator('dl').innerText(), /₫/);
+    assert.doesNotMatch(await prizes.innerText(), /undefined|NaN/);
+    await prizes.locator('summary').click();
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await grid.count(), size);
     await choose('Khoảng thống kê', 0);
