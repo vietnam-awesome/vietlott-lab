@@ -11,6 +11,7 @@ import {
   CircleCheck,
   Grid2X2,
   Trophy,
+  ChevronDown,
   Sparkles,
   CalendarDays,
   Clock3,
@@ -545,10 +546,17 @@ function PrizePanel({game, data, live, history}) {
   return (
     <details className="panel prize-panel" open={history}>
       <summary>
-        <span><Trophy size={17} /> Giải thưởng kỳ #{draw.id}</span>
-        {payout && rows.map(([name,amount],i) => !amount && <strong key={name}>{name} · {money(payout.amounts[i])}</strong>)}
-        <strong>{payout ? 'Tổng trước thuế ≈ ' + money(payout.gross_vnd)
-          : (rows[0].length === 1 ? 'Giải cố định cao nhất ' : 'Cao nhất ') + money(peak * 1000)}</strong>
+        <span className="prize-title">
+          <Trophy size={18} /> Giải thưởng <small>Kỳ #{draw.id}</small>
+          <ChevronDown size={17} />
+        </span>
+        <span className="prize-value">
+          <span>{payout ? 'Tổng trước thuế (ước tính)' : rows[0].length === 1 ? 'Giải cố định cao nhất' : 'Cao nhất mỗi lượt'}</span>
+          <strong>{money(payout ? payout.gross_vnd : peak * 1000)}</strong>
+        </span>
+        {payout && rows.map(([name,amount],i) => !amount && (
+          <span className="prize-pot" key={name}>{name}<b>{money(payout.amounts[i])}</b></span>
+        ))}
       </summary>
       <p>{payout ? 'Jackpot là quỹ chung, chỉ cộng một lần khi có lượt trúng. Các giải khác tính theo từng lượt.'
         : 'Mức tham khảo cho 10.000 ₫ mỗi lượt. Chưa đủ dữ liệu để tính tổng tiền trúng kỳ này.'}
@@ -717,12 +725,14 @@ function Dashboard({heading, game, data, view, section, auto, setAuto, refresh})
   return (
     <div data-game={game}>
       <Overview heading={heading} game={game} data={data} live={live} />
+      <div className="draw-insights">
       {(view === 'history' || (view === 'analysis' && section === 0)) && (
         <Forecast game={game} recent={live.result?.recent ?? data.recent} stale={live.error || live.offline}
           ledger={data.forecasts ?? {}} next={live.result?.next} />
       )}
       {(view === 'analysis' || view === 'history') &&
         <PrizePanel key={game + view} game={game} data={data} live={live} history={view === 'history'} />}
+      </div>
       <GameNotes game={game} data={data} live={live} />
       {view === 'analysis' ? (
         <Analysis game={game} data={data} view={section} />
