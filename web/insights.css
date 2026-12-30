@@ -41,11 +41,11 @@
 .insights .subtitle {
   margin: 7px 0 16px;
 }
-.comparison label {
+.comparison .lookup {
   font-size: 13px;
   color: var(--muted);
 }
-.comparison select {
+.comparison .be-select {
   max-width: none;
   margin-left: 6px;
   color: var(--violet);

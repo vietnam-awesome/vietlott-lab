@@ -56,17 +56,28 @@ try {
   }
   await page.goto(origin + '/');
   const grid = page.locator('.matrix-grid button');
+  async function choose(name, index) {
+    const trigger = page.getByRole('button', {name, exact:true});
+    await trigger.click();
+    const item = page.getByRole('listbox', {name}).getByRole('option').nth(index);
+    const label = await item.textContent();
+    await item.click();
+    await page.locator('.be-menu').waitFor({state:'detached'});
+    assert.equal(await trigger.textContent(), label);
+    return label;
+  }
+  assert.equal(await page.locator('select').count(), 0);
   const sizes = {power655: 55, mega645: 45, lotto535: 35, keno: 80, bingo18: 16, max3d: 100, max3dpro: 100};
   for (const [game, size] of Object.entries(sizes)) {
     await page.locator('.games a[href="' + routeFor(game, 'analysis').path + '"]').click();
     await page.waitForSelector('[data-game="' + game + '"] .matrix-grid');
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await grid.count(), size);
-    await page.getByLabel('Khoảng thống kê').selectOption({index: 0});
+    await choose('Khoảng thống kê', 0);
     await page.getByRole('radio', {name: 'Ngày vắng'}).click();
     await page.getByRole('radio', {name: 'Kỳ vắng'}).click();
     await page.getByRole('radio', {name: 'Tần suất'}).click();
-    await page.getByLabel('Sắp xếp').selectOption('count');
+    await choose('Sắp xếp', 1);
     await grid.first().click();
     assert.equal(await grid.first().getAttribute('aria-pressed'), 'true');
     if (game === 'power655') {
@@ -82,8 +93,8 @@ try {
     }
     if (game.startsWith('max')) {
       await page.getByRole('radio', {name: 'Tất cả giải'}).click();
-      await page.getByLabel('Sắp xếp').selectOption('number');
-      await page.getByLabel('Trang bộ số').selectOption('9');
+      await choose('Sắp xếp', 0);
+      await choose('Trang bộ số', 9);
       assert.equal(await grid.last().locator('b').textContent(), '999');
     }
 
@@ -94,11 +105,27 @@ try {
       await page.waitForSelector('[data-insight="' + (i + 1) + '"]');
       assert.equal(new URL(page.url()).pathname, '/' + routeFor(game, 'analysis', i + 1).path);
       if (i === 0) {
-        const select = page.getByLabel('Tra số', {exact: true});
-        await select.selectOption({index: 0});
-        const label = await select.locator('option').first().textContent();
+        if (game === 'max3d') {
+          const trigger = page.getByRole('button', {name:'Tra số'});
+          await page.setViewportSize({width:320, height:640});
+          await trigger.press('ArrowDown');
+          const filter = page.getByRole('combobox', {name:'Lọc bộ số'});
+          await filter.fill('007');
+          assert.equal(await page.getByRole('option').count(),1);
+          await filter.press('Enter');
+          await page.waitForSelector('.be-menu',{state:'detached'});
+          assert.equal(await trigger.textContent(), '007');
+          await trigger.click();
+          const box = await page.locator('.be-menu').boundingBox();
+          assert.ok(box.x >= 0 && box.x + box.width <= 320);
+          await filter.press('Escape');
+          await page.waitForSelector('.be-menu',{state:'detached'});
+          assert.ok(await trigger.evaluate(el => el === document.activeElement));
+          await page.setViewportSize({width:1366, height:900});
+        }
+        const label = await choose('Tra số', 0);
         assert.equal(await page.locator('.compare-values .number-chip').textContent(), label);
-        await page.getByLabel('Khoảng thống kê').selectOption({index: 4});
+        await choose('Khoảng thống kê', 4);
         assert.equal(await page.locator('.compare-values .number-chip').textContent(), label);
         const button = page.locator('.change-list button').first();
         if (await button.count()) {
@@ -106,7 +133,7 @@ try {
           await button.click();
           assert.equal(await page.locator('.compare-values .number-chip').textContent(), choice);
         }
-        await page.getByLabel('Khoảng thống kê').selectOption({index: 0});
+        await choose('Khoảng thống kê', 0);
       }
       if (i === 1) assert.equal(await page.locator('.repeat-stat').count(), 1);
       if (i === 2 && game.startsWith('max')) assert.equal(await page.locator('.digit-map td').count(), 30);
@@ -128,7 +155,10 @@ try {
           await summary.click();
           assert.ok(await page.locator('.eplus article').count() > 0);
         } else {
+          const empty = page.locator('.empty-scores summary');
+          await empty.click();
           assert.match(await page.locator('.eplus').innerText(), /Chưa có kỳ đủ điều kiện/);
+          await empty.click();
         }
       }
       const guide = page.locator('.play-guide');
@@ -145,6 +175,13 @@ try {
         await page.setViewportSize({width, height: 900});
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         assert.ok(overflow <= 0, [game, view, width, overflow].join(' '));
+        if (width <= 390 && view === 'analysis') {
+          await page.evaluate(() => scrollTo(0,0));
+          const schedule = await page.locator('.draw-time').boundingBox();
+          const picks = await page.locator('.eplus .balls').boundingBox();
+          assert.ok(schedule.y + schedule.height <= picks.y);
+          assert.ok(picks.y + picks.height < 844, game + ' mobile forecast');
+        }
       }
       assert.equal(new URL(page.url()).pathname, '/' + routeFor(game, view).path);
       if (view === 'history') assert.equal(await page.locator('.draw').count(), 30);
@@ -197,6 +234,14 @@ try {
       for (const width of [390, 1366]) {
         await page.setViewportSize({width, height: width === 390 ? 844 : 960});
         await page.screenshot({path: process.env.SCREENSHOTS + '/' + mode + '-' + width + '.png', animations:'disabled'});
+        const periods = page.getByRole('button', {name:'Khoảng thống kê'});
+        await periods.evaluate(el => el.scrollIntoView({block:'center'}));
+        await periods.click();
+        await page.getByRole('listbox').waitFor();
+        await page.screenshot({path: process.env.SCREENSHOTS + '/select-' + mode + '-' + width + '.png', animations:'disabled'});
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('.be-menu',{state:'detached'});
+        await page.evaluate(() => window.scrollTo(0,0));
       }
     }
   }

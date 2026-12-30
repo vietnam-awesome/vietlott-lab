@@ -1,3 +1,4 @@
+import {Select} from './beui/Select.jsx';
 import React, {useEffect, useState} from 'react';
 import {
   ArrowRight,
@@ -54,20 +55,12 @@ function Changes({compare, rows, label, focus, pick}) {
             <ChartNoAxesCombined />
             So sánh tần suất
           </h2>
-          <label>
-            Tra số{' '}
-            <select
-              aria-label="Tra số"
-              value={focus.number}
-              onChange={(e) => pick(rows.find((r) => r.number === +e.target.value))}
-            >
-              {rows.map((r) => (
-                <option value={r.number} key={r.number}>
-                  {label(r.number)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="lookup">
+            Tra số
+            <Select label="Tra số" searchable value={focus.number}
+              onChange={number => pick(rows.find(r => r.number === number))}
+              options={rows.map(r => ({value:r.number, label:label(r.number)}))} />
+          </div>
         </div>
         <p className="subtitle">
           Hai giai đoạn, mỗi giai đoạn {fmt(compare.n)} kỳ.

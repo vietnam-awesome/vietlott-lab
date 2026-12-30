@@ -205,3 +205,7 @@ Workflow Fast draw snapshots chạy theo lịch 5 phút một lần, lưu tối 
 ### Lịch quay dự kiến
 
 Ưu tiên lịch có mã kỳ từ Vietlott. Khi thiếu giờ quay mới, trang hiển thị lịch thông thường theo giờ Việt Nam (UTC+7), tách khỏi bộ đếm thử kết nối lại. Bingo18 từ 06:05 tới 21:53 cách 6 phút, Keno từ 06:08 tới 21:52 cách 8 phút. Lịch dự kiến không xác nhận mã kỳ, không dùng để chấm dự đoán và có thể khác lịch điều chỉnh của Vietlott.
+
+### Bộ chọn
+
+Bốn bộ lọc Khoảng thống kê, Sắp xếp, Trang bộ số và Tra số dùng [Select.jsx](web/beui/Select.jsx), phiên bản viết riêng bằng React và Motion dựa trên kiểu tương tác Animated Select của beUI. Chọn bằng phím mũi tên, Home, End và Enter. Escape đóng menu. Tra số cho phép nhập bộ số có số 0 đứng đầu.

@@ -32,7 +32,7 @@
   background: var(--background);
   color: var(--foreground);
 }
-.dark :is(header,.panel,.archive-grid a,.games a,.github,select,.update-buttons button,.history-heading input) {
+.dark :is(header,.panel,.archive-grid a,.games a,.github,.be-select,.update-buttons button,.history-heading input) {
   background: var(--card); color: var(--foreground);
 }
 .dark :is(header nav a,.tabs button,.tabs a,.switch,.updates,.focus) { color: var(--muted); }

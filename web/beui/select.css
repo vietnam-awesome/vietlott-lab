@@ -1,0 +1,70 @@
+.be-select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  min-width: 0;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.be-select span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.be-select svg { flex: none; color: var(--muted); }
+.be-select:hover, .be-select[aria-expanded=true] { border-color: var(--violet); }
+.be-select[aria-expanded=true] svg { transform: rotate(180deg); color: var(--violet); }
+.comparison .lookup { display: flex; align-items: center; white-space: nowrap; }
+.be-menu {
+  position: fixed;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--foreground, #242440);
+  background: var(--card, white);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 12px 36px #17112b24, 0 2px 8px #17112b0a;
+}
+.be-menu [role=listbox] {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+  scrollbar-width: thin;
+}
+.be-menu [role=option], .be-menu [role=status], .be-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+}
+.be-menu [role=option] {
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+  border-radius: 10px;
+}
+.be-menu [aria-selected=true] { color: var(--violet); font-weight: 600; }
+.be-menu [data-active=true] { background: var(--tint, #f0edff); }
+.be-menu [role=status], .be-search { color: var(--muted); }
+.be-search { border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.be-search input {
+  min-width: 0;
+  flex: 1;
+  border: none;
+  outline: none;
+  font: inherit;
+  font-size: 16px;
+  color: var(--foreground, #242440);
+  background: transparent;
+}
+@media (pointer: coarse) {
+  .be-menu [role=option], .be-select { min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .be-select svg { transition: transform .18s; }
+  .be-menu [role=option], .be-select { transition: background-color .12s, border-color .15s; }
+}
