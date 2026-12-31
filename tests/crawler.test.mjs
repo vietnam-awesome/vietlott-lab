@@ -1,7 +1,7 @@
 import {log, LogLevel} from '@crawlee/basic';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cp, mkdtemp, readFile, readdir, rm} from 'node:fs/promises';
+import {cp, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {games, reconcile, Conflict, sourceInfo} from '../src/draws.js';
@@ -151,9 +151,18 @@ test('conflict on the second game leaves all committed files untouched', async t
   const root = await mkdtemp(join(tmpdir(), 'vietlott-sync-'));
   t.after(() => rm(root, {recursive: true, force: true}));
   await cp(new URL('../data/', import.meta.url), root, {recursive: true});
+  // Reproduce a reference-only latest draw even on fully confirmed CI snapshots.
+  const sourcePath = join(root, 'sources.json');
+  const sources = JSON.parse(await readFile(sourcePath, 'utf8'));
+  for (const [name, game] of Object.entries(games)) {
+    const rows = parseCSV(await readFile(join(root, name + '.csv'), 'utf8'), game);
+    sources[name].official_through = Number(rows.at(-2).id);
+    sources[name].reference_through = Number(rows.at(-1).id);
+    sources[name].official_extra = [];
+  }
+  await writeFile(sourcePath, JSON.stringify(sources));
   const original = new Map();
   for (const file of await readdir(root)) original.set(file, await readFile(join(root, file), 'utf8'));
-  const sources = JSON.parse(original.get('sources.json'));
   const get = async url => {
     const isPower = /power-6-55|power655/.test(url);
     const name = isPower ? 'power655' : 'mega645';
