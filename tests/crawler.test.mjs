@@ -1,7 +1,7 @@
 import {log, LogLevel} from '@crawlee/basic';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cp, mkdtemp, readFile, readdir, rm} from 'node:fs/promises';
+import {cp, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {games, reconcile, Conflict, sourceInfo} from '../src/draws.js';
@@ -151,17 +151,32 @@ test('conflict on the second game leaves all committed files untouched', async t
   const root = await mkdtemp(join(tmpdir(), 'vietlott-sync-'));
   t.after(() => rm(root, {recursive: true, force: true}));
   await cp(new URL('../data/', import.meta.url), root, {recursive: true});
+  // Reproduce a reference-only latest draw even on fully confirmed CI snapshots.
+  const sourcePath = join(root, 'sources.json');
+  const sources = JSON.parse(await readFile(sourcePath, 'utf8'));
+  for (const [name, game] of Object.entries(games)) {
+    const rows = parseCSV(await readFile(join(root, name + '.csv'), 'utf8'), game);
+    sources[name].official_through = Number(rows.at(-2).id);
+    sources[name].reference_through = Number(rows.at(-1).id);
+    sources[name].official_extra = [];
+  }
+  await writeFile(sourcePath, JSON.stringify(sources));
   const original = new Map();
   for (const file of await readdir(root)) original.set(file, await readFile(join(root, file), 'utf8'));
   const get = async url => {
     const isPower = /power-6-55|power655/.test(url);
     const name = isPower ? 'power655' : 'mega645';
-    const draw = parseCSV(original.get(name + '.csv'), games[name]).at(-1);
     if (url.includes('media.vietlott') || url.includes('raw.githubusercontent')) return '{}';
+    // Include the last confirmed draw even when the reference source is ahead.
+    const through = sources[name].official_through;
+    const rows = parseCSV(original.get(name + '.csv'), games[name])
+      .filter(row => Number(row.id) >= through).reverse();
+    const draw = rows[0];
     if (!isPower) draw.main = [1,2,3,4,5,6].map(n => draw.main[0] === 1 ? n+1 : n);
-    return table(draw);
+    return table(...rows);
   };
-  await assert.rejects(build({root, refresh: true, get, pause: noPause}), Conflict);
+  await assert.rejects(build({root, refresh: true, get, pause: noPause}),
+    err => err instanceof Conflict && err.message.startsWith('mega-6-45 archive conflicts with stored draw #'));
   for (const [name, contents] of original) {
     assert.equal(await readFile(join(root, name), 'utf8'), contents);
   }
