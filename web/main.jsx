@@ -713,13 +713,27 @@ const awards = {
     ['Sáu', 40, '1 trong 18 bộ giải Nhất, Nhì và Ba'],
   ],
   bingo18: [
-    ['Số chọn xuất hiện 1 lần',12], ['Số chọn xuất hiện 2 lần',20], ['Số chọn xuất hiện 3 lần',30],
-    ['Chọn đôi · ít nhất 2 lần',75], ['Bộ ba chỉ định',1200], ['Bộ ba bất kỳ',200],
-    ...[1200,400,200,120,80,55,47,44].map((value,i) => [`Tổng ${3+i} hoặc ${18-i}`, value]),
-    ['Nhỏ (3–9)',15], ['Hòa (10–11)',20], ['Lớn (12–18)',15],
+    ['Số chọn xuất hiện 1 lần', 12, 'Ví dụ chọn 4, kết quả 1 + 4 + 6'],
+    ['Số chọn xuất hiện 2 lần', 20, 'Ví dụ chọn 4, kết quả 1 + 4 + 4'],
+    ['Số chọn xuất hiện 3 lần', 30, 'Ví dụ chọn 4, kết quả 4 + 4 + 4'],
+    ['Chọn đôi · ít nhất 2 lần', 75, 'Chọn đôi 4 thì cả 1 + 4 + 4 và 4 + 4 + 4 đều trúng'],
+    ['Bộ ba chỉ định', 1200, 'Cả 3 số đều bằng số đã chọn'],
+    ['Bộ ba bất kỳ', 200, 'Cả 3 số giống nhau, không cần chọn trước số nào'],
+    ...[1200,400,200,120,80,55,47,44].map((value,i) => [
+      `Tổng ${3+i} hoặc ${18-i}`, value, 'Chọn một tổng. Cộng cả 3 số phải đúng tổng đã chọn.',
+    ]),
+    ['Nhỏ (3–9)', 15, 'Ví dụ 1 + 3 + 4 = 8'],
+    ['Hòa (10–11)', 20, 'Ví dụ 2 + 3 + 6 = 11'],
+    ['Lớn (12–18)', 15, 'Ví dụ 2 + 6 + 6 = 14'],
   ],
-  keno: kenoAwards.flatMap((level,i) => Object.entries(level).reverse().map(([hits,value]) =>
-    [`Bậc ${i+1} · trùng ${hits} số`, value])),
+  keno: kenoAwards.flatMap((level, i) => Object.entries(level).reverse().map(([hits, value]) => [
+    `Bậc ${i+1} · trùng ${hits} số`, value,
+    Number(hits) === 0
+      ? `Không số nào trong ${i+1} số đã chọn xuất hiện trong 20 số quay ra`
+      : Number(hits) === i+1
+        ? `Trùng toàn bộ ${hits} số đã chọn`
+        : `Trong ${i+1} số đã chọn, đúng ${hits} số có mặt trong 20 số quay ra`,
+  ])),
 };
 
 function PrizePanel({game, data, live, history}) {
@@ -765,6 +779,8 @@ function PrizePanel({game, data, live, history}) {
                   : 'Mức thưởng tham khảo cho mỗi lượt chơi 10.000 ₫.'}
                 {game === 'keno' && ' Bảng cơ bản. Bậc 8–10 có giới hạn trả thưởng theo kỳ.'}
               </p>
+              {game === 'keno' && <p>Bậc là số lượng số bạn chọn. Dò với 20 số của kỳ quay, không xét thứ tự. Bậc 8, 9 và 10 có giải khi không trùng số nào.</p>}
+              {game === 'bingo18' && <p>Dò theo kiểu chơi ghi trên vé. Khi tính tổng, cộng cả những số lặp lại.</p>}
               {game === 'power655' && (
                 <p>Dò từng bộ 6 số riêng. Số đặc biệt chỉ dùng để xét Jackpot 2. Nếu chỉ trùng số đặc biệt, bộ số đó không trúng thưởng.</p>
               )}
