@@ -2,25 +2,22 @@
 .ticket-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; margin-top: 14px; }
 .ticket-grid > div { min-width: 0; }
 .ticket-check label { font-weight: 600; }
-.ticket-check :is(select,textarea) {
-  display: block; width: 100%; border: 1px solid var(--line); border-radius: 10px;
-  font: inherit; font-size: 16px; margin: 8px 0 12px; padding: 10px; color: inherit; background: transparent;
-}
-.dark .ticket-check select { color-scheme: dark; }
-.ticket-check textarea { resize: vertical; }
+.ticket-check .be-select, .ticket-check .be-textarea { width: 100%; margin: 8px 0 12px; }
+.ticket-check .be-select { min-height: 44px; }
+.ticket-summary, .ticket-total { display:flex; align-items:center; gap:6px 14px; flex-wrap:wrap; overflow-wrap:anywhere; }
+.ticket-summary strong, .ticket-total strong { color:var(--violet); margin-left:auto; }
+.ticket-total { margin: 12px 0; background: var(--tint,#f1eeff); border-radius:14px; padding:14px; }
+.ticket-total strong { font-size:18px; }
+.ticket-summary [role=alert] { color:#b21b39; }
+.dark .ticket-summary [role=alert] { color:#ffa4b7; }
+.ticket-rows .be-card { box-shadow:inset 0 0 0 1px var(--line); }
 .ticket-check p { font-size: 13px; margin: 8px 0; overflow-wrap: anywhere; }
 .ticket-check .balls, .ticket-numbers, .ticket-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .ticket-actions h2 { margin-right: auto; }
 .ticket-check .tiers { white-space:normal; overflow-wrap:anywhere; }
-.ticket-check button, .ticket-tab, .ticket-link {
-  background: transparent; color: var(--violet); font: inherit; font-weight: 600; font-size: 13px;
-  padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
-}
-.ticket-tab { padding: 6px; white-space: nowrap; }
+.be-button.ticket-tab { min-height:36px; padding: 6px; white-space: nowrap; }
 .ticket-link { margin: 6px 0; }
-.ticket-check .ticket-primary, .ticket-tab[aria-pressed=true] { background: #5839bf; color: white; }
-.ticket-check button:disabled { opacity:.5; cursor:default; }
-.ticket-check article { padding: 14px 0; border-top: 1px solid var(--line); }
+.ticket-check .ticket-primary, .ticket-tab[aria-pressed=true] { background: var(--violet); color:var(--primary-foreground,white); }
 .ticket-numbers { margin-top: 8px; }
 .ticket-numbers span { padding: 6px 9px; border-radius: 20px; background: var(--line); font-weight:600; }
 .ticket-numbers .hit { background: #ffe295; color: #563700; }

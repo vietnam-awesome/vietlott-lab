@@ -1,3 +1,4 @@
+import {Button} from './beui/Form.jsx';
 import {awards} from '../src/tickets.mjs';
 import {TicketChecker} from './TicketChecker.jsx';
 import {GameNav} from './GameNav.jsx';
@@ -125,7 +126,7 @@ export function Header({game, view, check, checking}) {
               {text}
             </a>
           ))}
-          {check && <button type="button" className="ticket-tab" aria-pressed={checking} onClick={check}>Dò vé</button>}
+          {check && <Button type="button" className="ticket-tab" aria-pressed={checking} onClick={check}>Dò vé</Button>}
         </nav>
         <div className="header-actions">
           <ThemeSwitch />
@@ -785,7 +786,7 @@ function DrawHistory({game, data, live, check}) {
               <b>#{d.id}</b> · {date(d.date)} {d.time && ' · ' + d.time}
             </div>
             <Results game={game} values={d.values} full />
-            <button className="ticket-link" onClick={() => check(d.id)}>Dò vé kỳ này</button>
+            <Button className="ticket-link" onClick={() => check(d.id)}>Dò vé kỳ này</Button>
           </div>
         ))}
       </section>

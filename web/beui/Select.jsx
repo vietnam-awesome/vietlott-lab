@@ -5,7 +5,7 @@ import {AnimatePresence, motion, useReducedMotion} from 'motion/react';
 import {Check, ChevronDown, Search} from 'lucide-react';
 import './select.css';
 
-export function Select({label, value, options, onChange, searchable = false}) {
+export function Select({label, value, options, onChange, searchable = false, searchLabel = "Lọc bộ số", placeholder = "Nhập số…", inputMode = "numeric", emptyText = "Không tìm thấy bộ số"}) {
   const id = useId();
   const trigger = useRef(null);
   const popup = useRef(null);
@@ -123,9 +123,9 @@ export function Select({label, value, options, onChange, searchable = false}) {
               {searchable && (
                 <div className="be-search">
                   <Search size={16} />
-                  <input role="combobox" aria-label="Lọc bộ số" placeholder="Nhập số…"
+                  <input role="combobox" aria-label={searchLabel} placeholder={placeholder}
                     aria-controls={id} aria-expanded="true" aria-autocomplete="list"
-                    aria-activedescendant={descendant} inputMode="numeric" autoComplete="off"
+                    aria-activedescendant={descendant} inputMode={inputMode} autoComplete="off"
                     value={query} onChange={e => {setQuery(e.target.value.trim()); setActive(0);}} />
                 </div>
               )}
@@ -140,7 +140,7 @@ export function Select({label, value, options, onChange, searchable = false}) {
                   </div>
                 ))}
               </div>
-              {!shown.length && <div role="status">Không tìm thấy bộ số</div>}
+              {!shown.length && <div role="status">{emptyText}</div>}
             </motion.div>
           )}
         </AnimatePresence>, document.body)}

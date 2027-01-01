@@ -1,3 +1,7 @@
+import {motion, useReducedMotion} from 'motion/react';
+import {Select} from './beui/Select.jsx';
+import {BouncyAccordion} from './beui/BouncyAccordion.jsx';
+import {Button, TextArea, Toast} from './beui/Form.jsx';
 import React, {useEffect, useRef, useState} from 'react';
 import {games} from '../src/catalog.js';
 import {checkTicket, examples} from '../src/tickets.mjs';
@@ -13,6 +17,7 @@ export function TicketChecker({game, recent, initial, Results, close}) {
   const [submitted, submit] = useState(false);
   const [message, notify] = useState('');
   const [saved, setSaved] = useState({});
+  const reduce = useReducedMotion();
   const panel = useRef(null);
   const key = 'vietlott:tickets:1:' + game;
   const draw = recent.find(d => d.id === id);
@@ -47,21 +52,26 @@ export function TicketChecker({game, recent, initial, Results, close}) {
   const uncertain = rows.some(r => r.amount == null);
   const total = rows.reduce((sum,r) => sum + (r.amount ?? 0),0);
   return (
-    <section ref={panel} tabIndex={-1} className="panel ticket-check" aria-label="Dò vé">
+    <motion.section initial={reduce ? false : {opacity:0, y:-8}}
+      animate={{opacity:1, y:0}} transition={{duration:reduce ? 0 : .2}}
+      ref={panel} tabIndex={-1} className="panel ticket-check" aria-label="Dò vé">
       <div className="ticket-actions">
         <h2>Dò vé · {games[game][0]}</h2>
-        <button onClick={close}>Đóng</button>
+        <Button onClick={close}>Đóng</Button>
       </div>
       <div className="ticket-grid">
         <div>
-          <label>Kỳ quay · {recent.length} kỳ gần nhất
-            <select value={id} onChange={e => {select(e.target.value); change(text);}}>
-              {!draw && <option value={id}>#{id} · Ngoài danh sách</option>}
-              {recent.map(d => <option key={d.id} value={d.id}>
-                #{d.id} · {day(d)} {d.time || ''}{saved[d.id] ? ' · Đã lưu' : ''}
-              </option>)}
-            </select>
-          </label>
+          <b>Kỳ quay · {recent.length} kỳ gần nhất</b>
+          <Select label="Chọn kỳ quay" value={id} searchable inputMode="text"
+            emptyText="Không tìm thấy kỳ quay" searchLabel="Tìm kỳ quay" placeholder="Mã kỳ hoặc ngày dd/mm"
+            options={[
+              ...(!draw ? [{value:id, label:'#' + id + ' · Ngoài danh sách'}] : []),
+              ...recent.map(d => ({
+                value:d.id,
+                label:['#' + d.id, day(d), d.time, saved[d.id] && 'Đã lưu'].filter(Boolean).join(' · '),
+              })),
+            ]}
+            onChange={value => {select(value); change(text);}} />
           {draw ? <Results game={game} values={draw.values} full /> :
             <p role="alert">Kỳ đã chọn không còn trong danh sách. Hãy chọn lại kỳ.</p>}
           <p>Mỗi dòng là một lượt cơ bản 10.000 ₫. Không áp dụng vé bao.</p>
@@ -71,39 +81,49 @@ export function TicketChecker({game, recent, initial, Results, close}) {
         </div>
         <div>
           <label>Vé của bạn · mỗi bộ một dòng
-            <textarea rows={4} maxLength={5000} spellCheck={false} value={text}
+            <TextArea rows={4} maxLength={5000} spellCheck={false} value={text}
               placeholder={examples[game]} onChange={e => change(e.target.value)} />
           </label>
           <div className="ticket-actions">
-            <button className="ticket-primary" disabled={!draw || !text.trim()} onClick={() => submit(true)}>Dò kết quả</button>
-            <button disabled={!draw || !text.trim()} onClick={() => save(false)}>{saved[id] ? 'Cập nhật bản lưu' : 'Lưu vé'}</button>
+            <Button className="ticket-primary" disabled={!draw || !text.trim()} onClick={() => submit(true)}>Dò kết quả</Button>
+            <Button disabled={!draw || !text.trim()} onClick={() => save(false)}>{saved[id] ? 'Cập nhật bản lưu' : 'Lưu vé'}</Button>
             {saved[id] && <>
-              <button onClick={() => change(saved[id])}>Mở vé đã lưu</button>
-              <button onClick={() => save(true)}>Xóa bản lưu</button>
+              <Button onClick={() => change(saved[id])}>Mở vé đã lưu</Button>
+              <Button onClick={() => save(true)}>Xóa bản lưu</Button>
             </>}
           </div>
-          <p role="status">{message || 'Vé chỉ lưu trong trình duyệt này theo từng trò và kỳ quay.'}</p>
+          <p>Vé chỉ lưu trong trình duyệt này theo từng trò và kỳ quay.</p>
+          <Toast message={message} dismiss={notify} />
         </div>
       </div>
       {rows.length > 0 && <div aria-live="polite">
         <h3>Kết quả dò · #{id}</h3>
-        {rows.map((row,i) => <article key={i}>
-          <b>Dòng {i+1}</b>
-          {row.error ? <p role="alert">{row.error}</p> : <>
-            <div className="ticket-numbers">{row.numbers.map((n,j) => <React.Fragment key={j}>
-              {game === 'lotto535' && j===5 && '+'}
-              <span className={row.marks[j]}>{n}</span>
-            </React.Fragment>)}</div>
-            <p>{row.reason}</p>
-            <strong>{row.prizes.length ? row.prizes.join(' + ') : 'Không trúng thưởng'}
-              {row.amount == null ? ' · Cần đối chiếu Vietlott' : row.amount > 0 ? ' · ' + money(row.amount) : ''}
-            </strong>
-          </>}
-        </article>)}
-        <h3>{uncertain ? 'Tạm cộng phần đã tính được' : 'Tổng thưởng ước tính'} · {money(total)}</h3>
+        <div className="ticket-total">
+          <span>{uncertain ? 'Tạm cộng phần đã tính được' : 'Tổng thưởng ước tính'}</span>
+          <strong>{money(total)}</strong>
+        </div>
+        <BouncyAccordion className="ticket-rows" defaultValue="line-0"
+          items={rows.map((row,i) => ({
+            id: 'line-' + i,
+            title: <span className="ticket-summary">
+              <span>Dòng {i+1}</span>
+              {row.error ? <span role="alert">{row.error}</span> : <>
+                <span>{row.prizes.length ? row.prizes.join(' + ') : 'Không trúng thưởng'}</span>
+                {row.amount == null ? <span>Cần đối chiếu Vietlott</span>
+                  : row.amount > 0 && <strong>{money(row.amount)}</strong>}
+              </>}
+            </span>,
+            description: row.error ? <p>Kiểm tra lại dòng {i+1} trong ô nhập vé.</p> : <>
+              <div className="ticket-numbers">{row.numbers.map((n,j) => <React.Fragment key={j}>
+                {game === 'lotto535' && j===5 && '+'}
+                <span className={row.marks[j]}>{n}</span>
+              </React.Fragment>)}</div>
+              <p>{row.reason}</p>
+            </>,
+          }))} />
         {uncertain && <p>Chưa tính các dòng lỗi, quỹ thưởng chia theo kỳ hoặc trường hợp cần đối chiếu.</p>}
         <p>Mức cơ bản trước thuế, chưa điều chỉnh chia giải hay giới hạn trả thưởng. Hãy đối chiếu kết quả chính thức của Vietlott.</p>
       </div>}
-    </section>
+    </motion.section>
   );
 }
