@@ -1,0 +1,50 @@
+.be-button, .be-textarea {
+  color: inherit;
+  background: var(--card, white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+  padding: 10px 14px;
+}
+.be-button {
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 42px;
+  cursor: pointer;
+}
+.be-button:disabled { opacity: .5; cursor: default; }
+.be-button:hover:not(:disabled), .be-textarea:hover { border-color: var(--violet); }
+.be-button:focus-visible, .be-textarea:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+.be-textarea {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  resize: vertical;
+  background: var(--raised, #f7f8fc);
+}
+.be-toast-region {
+  position: fixed;
+  z-index: 1200;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  inset-inline: 12px;
+  pointer-events: none;
+}
+.be-toast {
+  pointer-events: auto;
+  margin: auto;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 16px;
+  border-radius: 16px;
+  background: var(--primary, #23243a);
+  color: var(--primary-foreground, white);
+  box-shadow: 0 6px 24px #1112;
+}
+.be-toast button { color: inherit; font-size: 22px; width: 40px; height: 40px; flex: none; }

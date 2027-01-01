@@ -1,0 +1,37 @@
+.ticket-check { scroll-margin-top: 100px; margin-bottom: 20px; }
+.ticket-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; margin-top: 14px; }
+.ticket-grid > div { min-width: 0; }
+.ticket-check label { font-weight: 600; }
+.ticket-check .be-select, .ticket-check .be-textarea { width: 100%; margin: 8px 0 12px; }
+.ticket-check .be-select { min-height: 44px; }
+.ticket-summary, .ticket-total { display:flex; align-items:center; gap:6px 14px; flex-wrap:wrap; overflow-wrap:anywhere; }
+.ticket-summary strong, .ticket-total strong { color:var(--violet); margin-left:auto; }
+.ticket-total { margin: 12px 0; background: var(--tint,#f1eeff); border-radius:14px; padding:14px; }
+.ticket-total strong { font-size:18px; }
+.ticket-summary [role=alert] { color:#b21b39; }
+.dark .ticket-summary [role=alert] { color:#ffa4b7; }
+.ticket-rows .be-card { box-shadow:inset 0 0 0 1px var(--line); }
+.ticket-check p { font-size: 13px; margin: 8px 0; overflow-wrap: anywhere; }
+.ticket-check .balls, .ticket-numbers, .ticket-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.ticket-actions h2 { margin-right: auto; }
+.ticket-check .tiers { white-space:normal; overflow-wrap:anywhere; }
+.be-button.ticket-tab { min-height:36px; padding: 6px; white-space: nowrap; }
+.ticket-link { margin: 6px 0; }
+.ticket-check .ticket-primary, .ticket-tab[aria-pressed=true] { background: var(--violet); color:var(--primary-foreground,white); }
+.ticket-numbers { margin-top: 8px; }
+.ticket-numbers span { padding: 6px 9px; border-radius: 20px; background: var(--line); font-weight:600; }
+.ticket-numbers .hit { background: #ffe295; color: #563700; }
+.ticket-numbers .bonus { background: #c72c46; color: white; }
+@media(max-width:800px) {
+  .ticket-grid { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  header nav { gap: 4px; }
+  .ticket-tab { font-size: 12px; }
+  .draw:has(.ticket-link) { flex-wrap: wrap; }
+}
+@media(max-width:420px) { header nav:has(.ticket-tab) a svg { display:none; } }
+.ticket-check .balls.keno { display: flex; flex-wrap: wrap; }
+.ticket-check .balls b { width: 30px; font-size: 14px; }
+.ticket-check .balls .bonus { background: #c72c46; color:white; }
+.ticket-check .balls { gap: 4px; font-size: 14px; }
+.draw:has(.ticket-link) { flex-wrap: wrap; }
+.ticket-link { flex-shrink: 0; }
