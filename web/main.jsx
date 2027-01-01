@@ -677,12 +677,41 @@ const kenoAwards = [
   {10:2000000,9:150000,8:7400,7:600,6:80,5:20,0:10},
 ];
 const awards = {
-  power655: [['Jackpot 1'], ['Jackpot 2'], ['Nhất',40000], ['Nhì',500], ['Ba',50]],
-  mega645: [['Jackpot'], ['Nhất',10000], ['Nhì',300], ['Ba',30]],
-  lotto535: [['Độc đắc'], ['Nhất',10000], ['Nhì',5000], ['Ba',500], ['Tư',100], ['Năm',30], ['Khuyến khích',10]],
-  max3d: [['Đặc biệt',1000], ['Nhất',350], ['Nhì',210], ['Ba',100]],
-  max3dpro: [['Đặc biệt',2000000], ['Phụ đặc biệt',400000], ['Nhất',30000], ['Nhì',10000],
-    ['Ba',4000], ['Tư',1000], ['Năm',100], ['Sáu',40]],
+  power655: [
+    ['Jackpot 1', null, '6 số chính'],
+    ['Jackpot 2', null, '5 số chính + số đặc biệt'],
+    ['Nhất', 40000, '5 số chính, không trùng số đặc biệt'],
+    ['Nhì', 500, '4 số chính'],
+    ['Ba', 50, '3 số chính'],
+  ],
+  mega645: [
+    ['Jackpot', null, '6 số'], ['Nhất', 10000, '5 số'], ['Nhì', 300, '4 số'], ['Ba', 30, '3 số'],
+  ],
+  lotto535: [
+    ['Độc đắc', null, '5 số chính + số đặc biệt'],
+    ['Nhất', 10000, '5 số chính, không trùng số đặc biệt'],
+    ['Nhì', 5000, '4 số chính + số đặc biệt'],
+    ['Ba', 500, '4 số chính, không trùng số đặc biệt'],
+    ['Tư', 100, '3 số chính + số đặc biệt'],
+    ['Năm', 30, '3 số chính, không trùng số đặc biệt'],
+    ['Khuyến khích', 10, 'Số đặc biệt và từ 0 đến 2 số chính'],
+  ],
+  max3d: [
+    ['Đặc biệt', 1000, '1 trong 2 bộ đặc biệt'],
+    ['Nhất', 350, '1 trong 4 bộ giải Nhất'],
+    ['Nhì', 210, '1 trong 6 bộ giải Nhì'],
+    ['Ba', 100, '1 trong 8 bộ giải Ba'],
+  ],
+  max3dpro: [
+    ['Đặc biệt', 2000000, 'Cả 2 bộ đặc biệt đúng thứ tự'],
+    ['Phụ đặc biệt', 400000, 'Cả 2 bộ đặc biệt đảo thứ tự'],
+    ['Nhất', 30000, '2 trong 4 bộ giải Nhất'],
+    ['Nhì', 10000, '2 trong 6 bộ giải Nhì'],
+    ['Ba', 4000, '2 trong 8 bộ giải Ba'],
+    ['Tư', 1000, '2 trong 20 bộ của kỳ quay'],
+    ['Năm', 100, '1 trong 2 bộ đặc biệt'],
+    ['Sáu', 40, '1 trong 18 bộ giải Nhất, Nhì và Ba'],
+  ],
   bingo18: [
     ['Số chọn xuất hiện 1 lần',12], ['Số chọn xuất hiện 2 lần',20], ['Số chọn xuất hiện 3 lần',30],
     ['Chọn đôi · ít nhất 2 lần',75], ['Bộ ba chỉ định',1200], ['Bộ ba bất kỳ',200],
@@ -714,15 +743,15 @@ function PrizePanel({game, data, live, history}) {
                 <Trophy size={18} /> Giải thưởng <small>Kỳ #{draw.id}</small>
               </span>
               {jackpots > 0 ? (
-                rows.slice(0, jackpots).map(([name], i) => (
+                rows.slice(0, jackpots).map(([name, , condition], i) => (
                   <span className="prize-pot" key={name}>
-                    <span>{name} <small>{fmt(payout.counts[i])} lượt trúng</small></span>
+                    <span>{name} <small>{condition}</small><small>{fmt(payout.counts[i])} lượt trúng</small></span>
                     <strong>{money(payout.amounts[i])}</strong>
                   </span>
                 ))
               ) : (
                 <span className="prize-value">
-                  <span>{rows[0].length === 1 ? 'Giải cố định cao nhất' : 'Cao nhất mỗi lượt'}</span>
+                  <span>{rows[0][1] == null ? 'Giải cố định cao nhất' : 'Cao nhất mỗi lượt'}</span>
                   <strong>{money(peak * 1000)}</strong>
                 </span>
               )}
@@ -736,14 +765,20 @@ function PrizePanel({game, data, live, history}) {
                   : 'Mức thưởng tham khảo cho mỗi lượt chơi 10.000 ₫.'}
                 {game === 'keno' && ' Bảng cơ bản. Bậc 8–10 có giới hạn trả thưởng theo kỳ.'}
               </p>
+              {game === 'power655' && (
+                <p>Dò từng bộ 6 số riêng. Số đặc biệt chỉ dùng để xét Jackpot 2. Nếu chỉ trùng số đặc biệt, bộ số đó không trúng thưởng.</p>
+              )}
+              {game === 'lotto535' && <p>Dò số đặc biệt riêng. Chỉ trùng số đặc biệt cũng được giải Khuyến khích.</p>}
+              {game.startsWith('max3d') && <p>Mỗi bộ ba phải đúng từng vị trí, kể cả số 0 ở đầu.</p>}
               <dl>
-                {rows.slice(jackpots).map(([label, amount], i) => (
+                {rows.slice(jackpots).map(([label, amount, condition], i) => (
                   <div key={label}>
                     <dt>
                       {label}
+                      {condition && <small>{condition}</small>}
                       {payout && <small>{fmt(payout.counts[i + jackpots])} lượt trúng</small>}
                     </dt>
-                    <dd>
+                    <dd style={{whiteSpace: 'nowrap'}}>
                       {payout ? money(payout.amounts[i + jackpots]) : amount ? money(amount * 1000) : 'Thay đổi theo kỳ'}
                     </dd>
                   </div>
