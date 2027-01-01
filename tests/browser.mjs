@@ -109,7 +109,7 @@ try {
         assert.equal(await prizes.locator('.prize-pot').count(), game === 'power655' ? 2 : 1);
         assert.deepEqual(await prizes.locator('.prize-pot strong, dd').allTextContents(),
           amounts.map(n => n.toLocaleString('vi-VN') + ' ₫'));
-        assert.deepEqual(await prizes.locator('.prize-pot small, dt small').allTextContents(),
+        assert.deepEqual(await prizes.locator('.win-count').allTextContents(),
           counts.map(n => n.toLocaleString('vi-VN') + ' lượt trúng'));
       }
     }
@@ -195,6 +195,23 @@ try {
       await page.locator('nav a[href="' + routeFor(game, view).path + '"]').click();
       await page.waitForSelector({analysis: '.matrix-grid', history: '.draw', data: '.download'}[view]);
       if (view === 'history') {
+        const draw = page.locator('.draw').first();
+        const drawId = (await draw.locator('b').first().innerText()).slice(1);
+        await draw.locator('.ticket-link').click();
+        const checker = page.locator('.ticket-check');
+        assert.equal(await checker.locator('select').inputValue(), drawId);
+        if (game === 'power655') {
+          await checker.locator('textarea').fill('01 02 03 04 05 06\n01 01 02 03 04 05');
+          await checker.locator('.ticket-primary').click();
+          assert.equal(await checker.locator('article').count(), 2);
+          assert.equal(await checker.locator('[role=alert]').count(), 1);
+          await checker.getByText('Lưu vé', {exact:true}).click();
+          await checker.locator('textarea').fill('');
+          await checker.getByText('Mở vé đã lưu').click();
+          assert.match(await checker.locator('textarea').inputValue(), /05 06/);
+          await checker.getByText('Xóa bản lưu').click();
+        }
+        await checker.getByText('Đóng', {exact:true}).click();
         const scores = page.locator('.eplus .scores');
         await scores.locator('.be-trigger').click();
         if (await scores.locator('article').count()) {

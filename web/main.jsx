@@ -1,3 +1,5 @@
+import {awards} from '../src/tickets.mjs';
+import {TicketChecker} from './TicketChecker.jsx';
 import {GameNav} from './GameNav.jsx';
 export {GameNav};
 import {BouncyAccordion} from './beui/BouncyAccordion.jsx';
@@ -104,7 +106,7 @@ function ThemeSwitch() {
   );
 }
 
-export function Header({game, view}) {
+export function Header({game, view, check, checking}) {
   return (
     <header>
       <div className="wrap">
@@ -123,6 +125,7 @@ export function Header({game, view}) {
               {text}
             </a>
           ))}
+          {check && <button type="button" className="ticket-tab" aria-pressed={checking} onClick={check}>Dò vé</button>}
         </nav>
         <div className="header-actions">
           <ThemeSwitch />
@@ -669,73 +672,6 @@ function Forecast({game, recent, ledger, next, stale, report}) {
 
 // Reference amounts in thousands of VND for a single 10,000 VND play.
 // Never use reference values to infer the total paid for a drawing.
-const kenoAwards = [
-  {1:20}, {2:90}, {3:200,2:20}, {4:400,3:50,2:10}, {5:4400,4:150,3:10},
-  {6:12500,5:450,4:40,3:10}, {7:40000,6:1200,5:100,4:20,3:10},
-  {8:200000,7:5000,6:500,5:50,4:10,0:10},
-  {9:800000,8:12000,7:1500,6:150,5:30,4:10,0:10},
-  {10:2000000,9:150000,8:7400,7:600,6:80,5:20,0:10},
-];
-const awards = {
-  power655: [
-    ['Jackpot 1', null, '6 số chính'],
-    ['Jackpot 2', null, '5 số chính + số đặc biệt'],
-    ['Nhất', 40000, '5 số chính, không trùng số đặc biệt'],
-    ['Nhì', 500, '4 số chính'],
-    ['Ba', 50, '3 số chính'],
-  ],
-  mega645: [
-    ['Jackpot', null, '6 số'], ['Nhất', 10000, '5 số'], ['Nhì', 300, '4 số'], ['Ba', 30, '3 số'],
-  ],
-  lotto535: [
-    ['Độc đắc', null, '5 số chính + số đặc biệt'],
-    ['Nhất', 10000, '5 số chính, không trùng số đặc biệt'],
-    ['Nhì', 5000, '4 số chính + số đặc biệt'],
-    ['Ba', 500, '4 số chính, không trùng số đặc biệt'],
-    ['Tư', 100, '3 số chính + số đặc biệt'],
-    ['Năm', 30, '3 số chính, không trùng số đặc biệt'],
-    ['Khuyến khích', 10, 'Số đặc biệt và từ 0 đến 2 số chính'],
-  ],
-  max3d: [
-    ['Đặc biệt', 1000, '1 trong 2 bộ đặc biệt'],
-    ['Nhất', 350, '1 trong 4 bộ giải Nhất'],
-    ['Nhì', 210, '1 trong 6 bộ giải Nhì'],
-    ['Ba', 100, '1 trong 8 bộ giải Ba'],
-  ],
-  max3dpro: [
-    ['Đặc biệt', 2000000, 'Cả 2 bộ đặc biệt đúng thứ tự'],
-    ['Phụ đặc biệt', 400000, 'Cả 2 bộ đặc biệt đảo thứ tự'],
-    ['Nhất', 30000, '2 trong 4 bộ giải Nhất'],
-    ['Nhì', 10000, '2 trong 6 bộ giải Nhì'],
-    ['Ba', 4000, '2 trong 8 bộ giải Ba'],
-    ['Tư', 1000, '2 trong 20 bộ của kỳ quay'],
-    ['Năm', 100, '1 trong 2 bộ đặc biệt'],
-    ['Sáu', 40, '1 trong 18 bộ giải Nhất, Nhì và Ba'],
-  ],
-  bingo18: [
-    ['Số chọn xuất hiện 1 lần', 12, 'Ví dụ chọn 4, kết quả 1 + 4 + 6'],
-    ['Số chọn xuất hiện 2 lần', 20, 'Ví dụ chọn 4, kết quả 1 + 4 + 4'],
-    ['Số chọn xuất hiện 3 lần', 30, 'Ví dụ chọn 4, kết quả 4 + 4 + 4'],
-    ['Chọn đôi · ít nhất 2 lần', 75, 'Chọn đôi 4 thì cả 1 + 4 + 4 và 4 + 4 + 4 đều trúng'],
-    ['Bộ ba chỉ định', 1200, 'Cả 3 số đều bằng số đã chọn'],
-    ['Bộ ba bất kỳ', 200, 'Cả 3 số giống nhau, không cần chọn trước số nào'],
-    ...[1200,400,200,120,80,55,47,44].map((value,i) => [
-      `Tổng ${3+i} hoặc ${18-i}`, value, 'Chọn một tổng. Cộng cả 3 số phải đúng tổng đã chọn.',
-    ]),
-    ['Nhỏ (3–9)', 15, 'Ví dụ 1 + 3 + 4 = 8'],
-    ['Hòa (10–11)', 20, 'Ví dụ 2 + 3 + 6 = 11'],
-    ['Lớn (12–18)', 15, 'Ví dụ 2 + 6 + 6 = 14'],
-  ],
-  keno: kenoAwards.flatMap((level, i) => Object.entries(level).reverse().map(([hits, value]) => [
-    `Bậc ${i+1} · trùng ${hits} số`, value,
-    Number(hits) === 0
-      ? `Không số nào trong ${i+1} số đã chọn xuất hiện trong 20 số quay ra`
-      : Number(hits) === i+1
-        ? `Trùng toàn bộ ${hits} số đã chọn`
-        : `Trong ${i+1} số đã chọn, đúng ${hits} số có mặt trong 20 số quay ra`,
-  ])),
-};
-
 function PrizePanel({game, data, live, history}) {
   const draw = live.result?.recent?.[0] ?? data.recent[0];
   const payout = live.result?.payout ?? (draw.id === data.recent[0].id ? data.source.prizes : null);
@@ -759,7 +695,7 @@ function PrizePanel({game, data, live, history}) {
               {jackpots > 0 ? (
                 rows.slice(0, jackpots).map(([name, , condition], i) => (
                   <span className="prize-pot" key={name}>
-                    <span>{name} <small>{condition}</small><small>{fmt(payout.counts[i])} lượt trúng</small></span>
+                    <span>{name} <small>{condition}</small><small className="win-count">{fmt(payout.counts[i])} lượt trúng</small></span>
                     <strong>{money(payout.amounts[i])}</strong>
                   </span>
                 ))
@@ -792,7 +728,7 @@ function PrizePanel({game, data, live, history}) {
                     <dt>
                       {label}
                       {condition && <small>{condition}</small>}
-                      {payout && <small>{fmt(payout.counts[i + jackpots])} lượt trúng</small>}
+                      {payout && <small className="win-count">{fmt(payout.counts[i + jackpots])} lượt trúng</small>}
                     </dt>
                     <dd style={{whiteSpace: 'nowrap'}}>
                       {payout ? money(payout.amounts[i + jackpots]) : amount ? money(amount * 1000) : 'Thay đổi theo kỳ'}
@@ -808,7 +744,7 @@ function PrizePanel({game, data, live, history}) {
   );
 }
 
-function DrawHistory({game, data, live}) {
+function DrawHistory({game, data, live, check}) {
   const recent = live.result?.recent ?? data.recent;
   const [query, setQuery] = useState('');
   const text = query.trim().replace(/^#/, '');
@@ -849,6 +785,7 @@ function DrawHistory({game, data, live}) {
               <b>#{d.id}</b> · {date(d.date)} {d.time && ' · ' + d.time}
             </div>
             <Results game={game} values={d.values} full />
+            <button className="ticket-link" onClick={() => check(d.id)}>Dò vé kỳ này</button>
           </div>
         ))}
       </section>
@@ -954,11 +891,15 @@ function usePublishedData(game, data, live, refresh) {
   }, [behind, live.auto, data, game, refresh]);
 }
 
-function Dashboard({heading, game, data, view, section, auto, setAuto, refresh}) {
+function Dashboard({ticket, setTicket, heading, game, data, view, section, auto, setAuto, refresh}) {
   const live = useUpdates(game, data, auto, setAuto);
   usePublishedData(game, data, live, refresh);
   return (
     <div data-game={game}>
+      {ticket !== null && (
+        <TicketChecker key={ticket.id + ":" + ticket.version} game={game} recent={live.result?.recent ?? data.recent}
+          initial={ticket.id} Results={Results} close={() => setTicket(null)} />
+      )}
       <Overview heading={heading} game={game} data={data} live={live} />
       <div className="draw-insights">
         {(view === 'history' || (view === 'analysis' && section === 0)) && (
@@ -981,7 +922,7 @@ function Dashboard({heading, game, data, view, section, auto, setAuto, refresh})
       {view === 'analysis' ? (
         <Analysis game={game} data={data} view={section} />
       ) : view === 'history' ? (
-        <DrawHistory game={game} data={data} live={live} />
+        <DrawHistory check={id => setTicket(prev => ({id, version:(prev?.version ?? 0)+1}))} game={game} data={data} live={live} />
       ) : (
         <Sources game={game} data={data} />
       )}
@@ -1048,7 +989,11 @@ export function App({snapshot, counts}) {
   const [attempt, retry] = useState(0);
   const [, refresh] = useState(0);
   const data = snapshot?.data ?? cache.get(game);
-  useEffect(() => listen(navigate), []);
+  const [ticket, setTicket] = useState(null);
+  useEffect(() => listen((next) => {
+    setTicket(null);
+    navigate(next);
+  }), []);
   useEffect(() => updateHead(page, data), [page, data]);
   useEffect(() => {
     if (cache.has(game)) return;
@@ -1061,11 +1006,13 @@ export function App({snapshot, counts}) {
   }, [game, attempt]);
   return (
     <>
-      <Header game={game} view={view} />
+      <Header game={game} view={view} checking={ticket !== null}
+        check={() => setTicket((current) => current === null ? {id:'', version:0} : null)} />
       <main className="wrap">
         <GameNav game={game} view={view} section={section} counts={counts} />
         {data ? (
           <Dashboard
+            ticket={ticket} setTicket={setTicket}
             heading={page?.heading}
             refresh={refresh}
             section={section}
